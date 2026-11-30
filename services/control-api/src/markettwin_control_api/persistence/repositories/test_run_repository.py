@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from markettwin_control_api.persistence.models import (
@@ -33,6 +33,8 @@ class TestRunRecord:
     test_number: int | None = None
     synthetic_fixture_approval_enabled: bool = False
     human_action_approvals_enabled: bool = False
+    run_kind: str | None = None
+    evaluation_quarantined_at: datetime | None = None
 
 
 def _to_record(
@@ -56,6 +58,8 @@ def _to_record(
         started_at=test_run.started_at,
         completed_at=test_run.completed_at,
         test_number=test_run.test_number,
+        run_kind=test_run.run_kind,
+        evaluation_quarantined_at=test_run.evaluation_quarantined_at,
     )
 
 
@@ -68,6 +72,12 @@ class TestRunRepository:
     ) -> None:
         self._session = session
 
+    async def lock_creation_request(self, draft_id: UUID, user_id: UUID) -> TestRunRecord | None:
+        # Serialize only retries of this request until draft creation commits or rolls back.
+        key = int.from_bytes(draft_id.bytes[:8], "big", signed=True)
+        await self._session.execute(select(func.pg_advisory_xact_lock(key)))
+        return await self.get_for_user(test_run_id=draft_id, user_id=user_id)
+
     async def create(
         self,
         *,
@@ -79,10 +89,13 @@ class TestRunRepository:
         configuration_snapshot: dict[str, object],
         synthetic_fixture_approval_enabled: bool = False,
         human_action_approvals_enabled: bool = False,
+        run_kind: str | None = None,
+        draft_id: UUID | None = None,
     ) -> TestRunRecord:
         """Create a draft test run."""
 
         test_run = TestRun(
+            id=draft_id,
             workspace_id=workspace_id,
             application_id=application_id,
             target_id=target_id,
@@ -92,6 +105,7 @@ class TestRunRepository:
             configuration_snapshot=configuration_snapshot,
             synthetic_fixture_approval_enabled=synthetic_fixture_approval_enabled,
             human_action_approvals_enabled=human_action_approvals_enabled,
+            run_kind=run_kind,
         )
 
         self._session.add(test_run)
@@ -103,6 +117,8 @@ class TestRunRepository:
         self,
         *,
         application_id: UUID,
+        limit: int = 100,
+        offset: int = 0,
     ) -> list[TestRunRecord]:
         """List test runs for an application."""
 
@@ -112,8 +128,9 @@ class TestRunRepository:
                 TestRun.application_id == application_id
             )
             .order_by(
-                TestRun.created_at.desc()
+                TestRun.created_at.desc(), TestRun.id.desc(),
             )
+            .limit(limit).offset(offset)
         )
 
         result = await self._session.execute(statement)
@@ -202,21 +219,3 @@ class TestRunRepository:
             .values(configuration_snapshot=configuration_snapshot)
         )
         await self._session.execute(statement)
-
-    async def queue_if_awaiting_human_or_draft(
-        self,
-        *,
-        test_run_id: UUID,
-    ) -> TestRunRecord | None:
-        statement = (
-            update(TestRun)
-            .where(
-                TestRun.id == test_run_id,
-                TestRun.status.in_(["draft", "awaiting_human"]),
-            )
-            .values(status="queued")
-            .returning(TestRun)
-        )
-        result = await self._session.execute(statement)
-        test_run = result.scalar_one_or_none()
-        return None if test_run is None else _to_record(test_run)

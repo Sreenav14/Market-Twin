@@ -1,4 +1,5 @@
 import React from "react";
+import { Avatar } from "../ui/Avatar";
 
 interface NeedsYouRowProps {
   testerName?: string;
@@ -17,7 +18,6 @@ export const NeedsYouRow: React.FC<NeedsYouRowProps> = ({
   onHelpClick,
   className = "",
 }) => {
-  const initial = testerName.charAt(0);
 
   return (
     <div
@@ -32,24 +32,7 @@ export const NeedsYouRow: React.FC<NeedsYouRowProps> = ({
     >
       <div className="flex items-center gap-3">
         {/* Avatar 24px */}
-        <div
-          style={{
-            width: "24px",
-            height: "24px",
-            borderRadius: "50%",
-            backgroundColor: testerColour,
-            color: "#FFFFFF",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "11px",
-            fontWeight: 600,
-            flexShrink: 0,
-          }}
-          aria-hidden="true"
-        >
-          {initial}
-        </div>
+        <Avatar kind="persona" name={testerName} size="sm" tint={testerColour} />
 
         {/* Text block */}
         <div>
@@ -67,7 +50,7 @@ export const NeedsYouRow: React.FC<NeedsYouRowProps> = ({
                 borderRadius: "50%",
                 border: "1.5px solid var(--ink)",
                 fontSize: "11px",
-                fontWeight: 700,
+                fontWeight: 600,
                 color: "var(--ink)",
               }}
               aria-hidden="true"
@@ -88,7 +71,7 @@ export const NeedsYouRow: React.FC<NeedsYouRowProps> = ({
         </div>
       </div>
 
-      {/* Button: Help {Name} */}
+      {/* Button: Help {Name} — the urgent action is the page's filled primary */}
       <button
         type="button"
         onClick={onHelpClick}
@@ -97,14 +80,14 @@ export const NeedsYouRow: React.FC<NeedsYouRowProps> = ({
           minHeight: "44px",
           padding: "12px 20px",
           borderRadius: 0,
-          backgroundColor: "#FFFFFF",
-          border: "1px solid var(--ink)",
-          color: "var(--ink)",
+          backgroundColor: "var(--flame-deep)",
+          border: "1px solid var(--flame-deep)",
+          color: "var(--ink-on-dark)",
           cursor: "pointer",
           whiteSpace: "nowrap",
         }}
-        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--paper)")}
-        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#FFFFFF")}
+        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--flame-deep-hover)")}
+        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "var(--flame-deep)")}
       >
         Help {testerName}
       </button>

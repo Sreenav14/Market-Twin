@@ -1,10 +1,11 @@
-import { statusLabel } from "../../lib/format";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { EmptyState, ErrorPanel, LoadingPanel } from "../../components/ui/StateViews";
+import { ExecutionBadge, OutcomeBadge } from "../../components/ui/StatusBadge";
 import { Button } from "../../components/ui/button";
+import { InlineAlert } from "../../components/ui/Feedback";
 import type { AppShellContext } from "../../layouts/AppShell";
 import { agentPrompts, type AgentPrompt } from "../../lib/agentPrompts";
 import { AgentTree } from "../../components/markettwin/AgentTree";
@@ -86,7 +87,7 @@ function PromptEditor({ agent, runId, writable, onSaved }: { agent: AgentPrompt;
       <p className="inline-note">{supported ? <>Edit <code>instruction</code>, <code>runtime_prompt</code>, and <code>rerun_configuration</code> in YAML, then save. Names, temperature, approved tools, and additional testers are configured only in YAML. Testers execute in their listed order. Model, tools, tester and goal identify the original instructions and are read-only. Testing again creates a new draft for you to start, using the currently configured model.</> : "Recorded context for this runtime is read-only. New test drafts are available for planning and tester instructions."}</p>
       <label className="field" htmlFor="agent-yaml">Prompt YAML</label>
       <textarea id="agent-yaml" className="text-input agent-yaml-input" value={yaml} onChange={(event) => setYaml(event.target.value)} spellCheck={false} readOnly={!writable || !supported} />
-      {error ? <p className="error-text" role="alert">{error}</p> : null}
+      {error ? <InlineAlert severity="error" title="Could not save the prompt" role="alert">{error}</InlineAlert> : null}
       <div className="agent-prompt-actions">
         <Button variant="secondary" disabled={pending || !dirty} onClick={() => { setYaml(savedYaml); setError(""); }}>Reset edits</Button>
         {writable && supported ? <>
@@ -144,15 +145,14 @@ export function AgentPromptsPage() {
   return (
     <>
       <PageHeader title="Testers, goals and execution" description="See what was attempted and what the recorded evidence supports. Simulated testers are hypothetical perspectives, not human research participants." />
-      <Link className="back-link" to="/agents">All projects</Link>
       <section className="tester-journeys" aria-label="Testers and goals">
         <h2>{run.data?.configuration_snapshot.execution_mode === "deep_feature_v1" ? "Feature cases — recorded checks" : "Simulated testers and journeys"}</h2>
         {journeys.isPending ? <LoadingPanel label="Loading recorded work" /> : journeys.isError ? <ErrorPanel message={journeys.error.message} /> : !journeys.data.length ? <p>No testing work has been recorded. Start the test to create its plan.</p> : journeys.data.map((journey) => <article className="tester-journey" key={journey.id}>
-          <div><h3>{journey.runtime_name === "browser_discovery_v1" ? "Browser discovery" : run.data?.configuration_snapshot.execution_mode === "deep_feature_v1" ? `Feature case ${journey.ordinal}` : `${journey.persona_name} · simulated tester`}</h3>
+          <div className="tester-journey-main"><h3>{journey.runtime_name === "browser_discovery_v1" ? "Browser discovery" : run.data?.configuration_snapshot.execution_mode === "deep_feature_v1" ? `Feature case ${journey.ordinal}` : `${journey.persona_name} · simulated tester`}</h3>
             <strong>{journey.mission_title}</strong><p>{journey.mission_objective}</p>
             <details><summary>Success criteria and scenario</summary><ul>{journey.success_criteria.map((criterion, index) => <li key={index}>{criterion}</li>)}</ul><p>{journey.persona_perspective}</p></details>
           </div>
-          <dl className="definition-list"><div><dt>Execution</dt><dd>{journey.execution_status ? statusLabel(journey.execution_status) : "Not started"}</dd></div><div><dt>Recorded outcome</dt><dd>{journey.outcome ? statusLabel(journey.outcome) : "Not established"}</dd></div><div><dt>Recorded work</dt><dd>{journey.step_count} steps · {journey.artifact_count} artifacts</dd></div></dl>
+          <dl className="definition-list tester-journey-facts"><div><dt>Execution</dt><dd>{journey.execution_status ? <ExecutionBadge status={journey.execution_status} /> : "Not started"}</dd></div><div><dt>Recorded outcome</dt><dd>{journey.outcome ? <OutcomeBadge outcome={journey.outcome} /> : "Not established"}</dd></div><div><dt>Recorded work</dt><dd>{journey.step_count} steps · {journey.artifact_count} artifacts</dd></div></dl>
           <div className="button-row"><Link className="text-link" to={`/runs/${runId}/watch`}>Watch live</Link><Link className="text-link" to={`/runs/${runId}/journeys/${journey.id}`}>Inspect actions and evidence</Link></div>
         </article>)}
         <p className="muted">Execution completion and the product outcome are separate. A failed test is not automatically a confirmed website defect. Inspect its criteria and supporting evidence.</p>

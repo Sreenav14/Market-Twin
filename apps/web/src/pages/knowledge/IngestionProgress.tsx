@@ -1,4 +1,6 @@
 import { type IngestionSummary } from "../../lib/api";
+import { StatusPill } from "../../components/ui/StatusBadge";
+import { statusEntry } from "../../lib/status";
 
 export function isIngestionPending(entry: IngestionSummary) {
   return entry.processing_status === "queued" || entry.processing_status === "processing";
@@ -22,13 +24,19 @@ export function IngestionProgress({ entry }: { entry: IngestionSummary }) {
     const label = entry.processing_error
       || (entry.processing_stage ? ingestionStageLabel(entry)
         : queued ? "Source saved · Waiting to process" : "Processing source");
+    const stageWord = statusEntry("lifecycle", entry.processing_stage ?? (queued ? "queued" : "processing")).word;
     return <div className="ingestion-progress">
-      <span role="status"><span aria-hidden="true">◐ </span>{label}</span>
+      <StatusPill tone="info" glyph="•">
+        {stageWord}
+      </StatusPill>
+      {entry.processing_error ? <span role="status">{entry.processing_error}</span> : null}
       <progress aria-label="Ingestion progress" aria-valuetext={label} />
     </div>;
   }
-  return <span className={`status-badge ${entry.processing_status === "failed" ? "status-danger" : entry.status === "approved" ? "status-success" : "status-neutral"}`}>
-    <span aria-hidden="true">{entry.processing_status === "failed" ? "✕" : entry.status === "approved" ? "✓" : "!"}</span>
+  return <StatusPill
+    tone={entry.processing_status === "failed" ? "danger" : entry.status === "approved" ? "success" : "neutral"}
+    glyph={entry.processing_status === "failed" ? "✕" : entry.status === "approved" ? "✓" : "!"}
+  >
     {entry.processing_status === "failed" ? "Processing failed" : entry.status === "approved" ? "Approved" : "Needs review"}
-  </span>;
+  </StatusPill>;
 }

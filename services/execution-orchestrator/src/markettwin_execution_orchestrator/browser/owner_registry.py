@@ -75,11 +75,21 @@ class BrowserOwnerRegistry:
     async def frame(self, lease: OwnerLease) -> bytes:
         return await self._owner(lease.handle).frame(lease)
 
+    async def start_screencast(self, handle: BrowserSessionHandle, *, generation: int) -> None:
+        await self._owner(handle).start_screencast(handle, generation=generation)
+
+    async def next_screencast_frame(self, handle: BrowserSessionHandle, *, generation: int) -> bytes:
+        return await self._owner(handle).next_screencast_frame(handle, generation=generation)
+
+    async def stop_screencast(self, handle: BrowserSessionHandle) -> None:
+        await self._owner(handle).stop_screencast(handle)
+
+    def screencast_stats(self, session_id: UUID) -> dict[str, int]:
+        entry = self._sessions.get(session_id)
+        return entry[2].screencast_stats(session_id) if entry else {}
+
     async def diagnostics(self, lease: OwnerLease) -> tuple[dict[str, str | int], ...]:
         return await self._owner(lease.handle).diagnostics(lease)
-
-    async def observe(self, handle: BrowserSessionHandle, *, generation: int) -> bytes:
-        return await self._owner(handle).observe(handle, generation=generation)
 
     async def revoke(self, handle: BrowserSessionHandle, generation: int) -> None:
         await self._owner(handle).revoke(handle, generation)

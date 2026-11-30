@@ -110,7 +110,7 @@
   color: var(--primary);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--mt-radius-md);
 }
 
 .signin-workflow strong {
@@ -211,21 +211,19 @@
 .signin-input,
 .signin-form .text-input {
   width: 100%;
-  min-height: 48px;
-  padding: 12px 14px;
-  font-size: 15px;
+  /* Geometry owned by forms.css §3 (Phase 2d): the one 44px field. */
   background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  border: 1px solid var(--field-border);
+  border-radius: var(--mt-radius-md);
+  transition: border-color var(--dur-quick) var(--ease-change);
 }
 
 .signin-input:focus,
 .signin-form .text-input:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--mt-accent-subtle);
+  /* Outline ring, not a border swap: border width and colour stay constant. */
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .signin-help {
@@ -248,7 +246,7 @@
   color: var(--danger);
   background: var(--danger-bg);
   border: 1px solid var(--danger-border);
-  border-radius: 5px;
+  border-radius: var(--mt-radius-sm);
   padding: 6px 10px;
   width: 100%;
   line-height: 1.4;
@@ -265,7 +263,7 @@
   background: var(--primary);
   color: var(--on-primary);
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--mt-radius-md);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -280,7 +278,6 @@
 
 .signin-submit-btn:disabled,
 .signin-form .ui-button:disabled {
-  opacity: 0.6;
   cursor: not-allowed;
   transform: none;
 }

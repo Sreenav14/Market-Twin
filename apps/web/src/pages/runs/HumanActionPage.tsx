@@ -1,3 +1,4 @@
+import { Banner, InlineAlert } from "../../components/ui/Feedback";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -5,10 +6,47 @@ import { AlertTriangle, Clock3, ShieldCheck, UserRound } from "lucide-react";
 import { Link, useLocation, useOutletContext } from "react-router-dom";
 
 import type { RunContext } from "../../layouts/RunLayout";
-import { api, type HumanAction, type HumanLeaseGrant, type LiveExecution } from "../../lib/api";
+import { api, ApiError, type HumanAction, type HumanLeaseGrant, type LiveExecution } from "../../lib/api";
 import { canAuthorizeTarget } from "../../lib/permissions";
 import { terminalTestStatuses } from "../../lib/results";
 import { HumanBrowserViewer } from "./HumanBrowserViewer";
+
+/** Live-park countdown (U-P4): time left for the human to log in,
+ * a warning state inside the last two minutes, and Extend (capped
+ * server-side at 30 minutes from the park). */
+function ParkCountdown({ runId, deadlineAt }: { runId: string; deadlineAt: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  const [deadline, setDeadline] = useState(deadlineAt);
+  useEffect(() => setDeadline(deadlineAt), [deadlineAt]);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const extend = useMutation({
+    mutationFn: () => api.extendPark(runId),
+    onSuccess: (data) => setDeadline(data.deadline_at),
+  });
+  const remainingSeconds = Math.max(0, Math.floor((Date.parse(deadline) - now) / 1000));
+  const minutes = Math.floor(remainingSeconds / 60);
+  const seconds = remainingSeconds % 60;
+  const warning = remainingSeconds <= 120 && remainingSeconds > 0;
+  return (
+    <div className={warning ? "park-countdown park-countdown-warning" : "park-countdown"} role="status">
+      {remainingSeconds > 0 ? (
+        <p>
+          Time left to log in: <strong>{minutes}:{String(seconds).padStart(2, "0")}</strong>
+          {warning ? " — the park is about to expire." : ""}
+        </p>
+      ) : (
+        <p>The park window has expired. The run stays paused until you resume or end it.</p>
+      )}
+      <button type="button" className="secondary-button" disabled={extend.isPending} onClick={() => extend.mutate()}>
+        Extend by 15 minutes
+      </button>
+      {extend.isError ? <p className="muted">Could not extend the park. It may already be at the 30-minute cap.</p> : null}
+    </div>
+  );
+}
 
 function RequestContext({ action, runId }: { action: HumanAction; runId: string }) {
   return <div className="muted">
@@ -18,12 +56,15 @@ function RequestContext({ action, runId }: { action: HumanAction; runId: string 
 }
 
 const HumanAssistanceContainer = createContext<HTMLDivElement | null>(null);
+const HumanControlSurface = createContext(false);
+export const useHumanControlSurface = () => useContext(HumanControlSurface);
 type ActiveControl = { requestId: string; done: () => void } | null;
 
 /** One lease/viewer owner persists across run routes; the portal target never changes. */
 export function HumanAssistanceHost({ context, children }: { context: RunContext; children: ReactNode }) {
   const [container] = useState(() => document.createElement("div"));
   const [control, setControl] = useState<ActiveControl>(null);
+  const [controlSurface, setControlSurface] = useState(false);
   const fallback = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const inline = ["/activity", "/watch"].some((suffix) => location.pathname.endsWith(suffix));
@@ -32,14 +73,12 @@ export function HumanAssistanceHost({ context, children }: { context: RunContext
     if (!showing && !container.parentElement) fallback.current?.append(container);
   }, [showing, container]);
   return <HumanAssistanceContainer.Provider value={container}>
-    {control && !showing ? <section className="run-action-required" role="status">
-      <div><h2>You still control the test browser</h2><p>The tester is paused. Return to the browser or finish the handoff.</p></div>
-      <Link className="secondary-button" to={`/runs/${context.run.id}/watch`}>Return to browser control</Link>
-      <button type="button" className="primary-button" onClick={control.done}>Hand back</button>
-    </section> : null}
+    <HumanControlSurface.Provider value={controlSurface}>
+    {control && !showing ? <Banner severity="info" titleAs="h2" title="You still control the test browser" action={<span style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}><Link className="secondary-button" to={`/runs/${context.run.id}/watch`}>Return to browser control</Link><button type="button" className="primary-button" onClick={control.done}>Hand back</button></span>}>The tester is paused. Return to the browser or finish the handoff.</Banner> : null}
     {children}
     <div ref={fallback} hidden={showing || !control} className="human-assistance-fallback" />
-    {createPortal(<HumanActionPanel context={context} inline={inline} onControlChange={setControl} />, container)}
+    {createPortal(<HumanActionPanel context={context} inline={inline} onControlChange={setControl} onSurfaceChange={setControlSurface} />, container)}
+    </HumanControlSurface.Provider>
   </HumanAssistanceContainer.Provider>;
 }
 
@@ -54,10 +93,12 @@ export function HumanActionPage() {
   return container ? <div ref={slot} className="human-assistance-slot" /> : <HumanActionPanel />;
 }
 
-function HumanActionPanel({ context, inline = false, onControlChange }: {
+function HumanActionPanel({ context, inline = false, onControlChange, onSurfaceChange }: {
   context?: RunContext; inline?: boolean; onControlChange?: (control: ActiveControl) => void;
+  onSurfaceChange?: (active: boolean) => void;
 }) {
   const inherited = useOutletContext<RunContext>();
+  const { hash, key: locationKey } = useLocation();
   const { run, user, workspace } = context ?? inherited;
   const canManageHumanActions = canAuthorizeTarget(workspace.role);
   const ended = terminalTestStatuses.has(run.status);
@@ -75,6 +116,11 @@ function HumanActionPanel({ context, inline = false, onControlChange }: {
     () => queryClient.getQueryData<LiveExecution>(["live-execution", user.id, workspace.id, workspace.role, run.id])?.pause?.status ?? "",
   );
   const resumePending = ["resume_requested", "verifying"].includes(pauseStatus);
+  const takeoverKey = ["takeover-intent", user.id, workspace.id, workspace.role, run.id];
+  const takeoverIntent = useSyncExternalStore(
+    (notify) => queryClient.getQueryCache().subscribe(notify),
+    () => queryClient.getQueryData<string | null>(takeoverKey) ?? null,
+  );
   const [activeLease, setActiveLease] = useState<HumanLeaseGrant | null>(null);
   const activeLeaseRef = useRef<HumanLeaseGrant | null>(null);
   const mountedRef = useRef(true);
@@ -93,7 +139,44 @@ function HumanActionPanel({ context, inline = false, onControlChange }: {
       releasingRef.current = false;
       queryClient.invalidateQueries({ queryKey: ["human-actions", user.id, workspace.id, run.id] });
     },
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: ["human-actions", user.id, workspace.id, run.id] });
+      void queryClient.invalidateQueries({ queryKey: ["live-execution", user.id, workspace.id, workspace.role, run.id] });
+      void queryClient.invalidateQueries({ queryKey: ["run", user.id, run.id] });
+    },
   });
+  useEffect(() => {
+    onSurfaceChange?.(claim.isPending || Boolean(activeLease));
+  }, [claim.isPending, activeLease, onSurfaceChange]);
+  useEffect(() => {
+    if (!takeoverIntent) return;
+    const live = queryClient.getQueryData<LiveExecution>(["live-execution", user.id, workspace.id, workspace.role, run.id]);
+    const pause = live?.pause;
+    const browser = live?.browser;
+    if (!canManageHumanActions || ended || !pause || pause.id !== takeoverIntent
+      || ["resume_requested", "verifying", "completed", "expired", "cancelled"].includes(pause.status)) {
+      queryClient.setQueryData(takeoverKey, null);
+      return;
+    }
+    if (pause.status !== "paused" || !browser || browser.control_state !== "human_pending") return;
+    const action = actions.data?.find((item) => item.id === pause.human_request_id);
+    if (!action || action.status !== "pending" || activeLease || claim.isPending) return;
+    if (Date.parse(pause.expires_at) <= Date.now()
+      || browser.generation !== pause.generation
+      || action.browser_session_id !== pause.browser_session_id
+      || action.execution_id !== pause.execution_id
+      || browser.browser_session_id !== pause.browser_session_id
+      || browser.execution_id !== pause.execution_id
+      || action.control_generation !== browser.generation
+      || (action.expires_at && Date.parse(action.expires_at) <= Date.now())) {
+      queryClient.setQueryData(takeoverKey, null);
+      return;
+    }
+    // Consume before dispatch so polling and StrictMode cannot claim twice.
+    queryClient.setQueryData(takeoverKey, null);
+    claim.mutate(action.id);
+    document.getElementById("human-action-heading")?.scrollIntoView?.({ block: "start" });
+  }, [takeoverIntent, pauseStatus, actions.data, canManageHumanActions, ended, activeLease, claim.isPending, queryClient, run.id, user.id, workspace.id, workspace.role]);
   const renew = useMutation({
     mutationFn: (requestId: string) => {
       const lease = activeLeaseRef.current;
@@ -197,21 +280,41 @@ function HumanActionPanel({ context, inline = false, onControlChange }: {
       ? { requestId: activeRequestId, done: () => release.mutate(activeRequestId) } : null);
   }, [activeLease?.lease_id, activeRequestId, canManageHumanActions, ended, onControlChange]);
 
-  if (inline && !activeLease && !pending.length && !leased.length && !pendingApprovals.length
-      && !actions.isError && !approvals.isError && run.status !== "awaiting_human") return null;
+  // Parked for login (U-P4): keyed on the run STATE, not a legacy
+  // mode string — unified runs carry harness_park metadata (or the
+  // explore_test kind) instead of an execution_mode.
+  const parkMeta = (run.configuration_snapshot?.harness_park ?? null) as
+    | { parked_at: string; deadline_at: string; item_id?: string }
+    | null;
+  const controlRecovery = activeAction?.request_type === "other"
+    || pending.some((action) => action.request_type === "other")
+    || leased.some((action) => action.request_type === "other");
+  const harnessLoginPark = !controlRecovery && run.status === "awaiting_human"
+    && (parkMeta !== null
+      || run.configuration_snapshot?.execution_mode === "harness_v1"
+      || run.run_kind === "explore_test");
+
+  const showPanel = !inline || Boolean(activeLease || pending.length || leased.length || pendingApprovals.length
+    || actions.isError || approvals.isError || run.status === "awaiting_human");
+  useEffect(() => {
+    if (showPanel && hash === "#human-action-heading")
+      document.getElementById("human-action-heading")?.scrollIntoView?.({ block: "start" });
+  }, [showPanel, hash, locationKey]);
+
+  if (!showPanel) return null;
 
   return (
     <section className="results-boundary" aria-labelledby="human-action-heading">
       <p className="section-label">Human assistance</p>
-      <h2 id="human-action-heading">Continue in the test browser</h2>
-      <p>MarketTwin pauses the tester while an authorized operator handles login, MFA, SSO, CAPTCHA, or another protected step.</p>
+      <h2 id="human-action-heading">{controlRecovery ? "Help the tester with the requested control" : harnessLoginPark ? "Log in so the test can continue" : "Continue in the test browser"}</h2>
+      {controlRecovery ? <p>The tester could not identify the intended control. Follow the request below on the current page; this request does not require finding a login page.</p> : harnessLoginPark ? <p>Your login session is held only in memory on our servers while this run is active. It is discarded when the run ends. We never store your password.</p> : <p>MarketTwin pauses the tester while an authorized operator handles login, MFA, SSO, CAPTCHA, or another protected step.</p>}
+      {harnessLoginPark && parkMeta ? <ParkCountdown runId={run.id} deadlineAt={parkMeta.deadline_at} /> : null}
       {!canManageHumanActions ? <p className="human-action-denied" role="status">Human browser control and action approvals require an owner or administrator role. {run.status === "awaiting_human" ? "This test is paused until an authorized operator acts." : "Ask an authorized operator to review protected requests."}</p> : null}
       {canManageHumanActions ? <>
-      <h2>Login and protected interaction</h2>
       <section className="human-action-group human-auth-group" aria-label="Login and protected interaction requests">
 
       {actions.isPending ? <p role="status">Checking for a human action request…</p> : null}
-      {actions.isError ? <p role="alert">Human action status is unavailable. Retry this page in a moment.</p> : null}
+      {actions.isError ? <InlineAlert severity="error" role="alert" title="Human action status is unavailable. Retry this page in a moment." /> : null}
       {actions.isSuccess && actions.data.length === 0 ? (
         <div className="empty-state">
           <Clock3 aria-hidden="true" />
@@ -225,15 +328,14 @@ function HumanActionPanel({ context, inline = false, onControlChange }: {
         <article className="study-summary" key={action.id}>
           <UserRound aria-hidden="true" />
           <div>
-            <h2>Awaiting human: {action.request_type.replaceAll("_", " ")}</h2>
+            <h2>{action.instructions ?? "The tester needs your help"}</h2>
             <p>The tester is paused. Taking control opens the same supervised browser context.</p>
             <RequestContext action={action} runId={run.id} />
-            {action.instructions ? <p>{action.instructions}</p> : null}
-            {action.browser_state && action.browser_state !== "open" ? <p role="alert">This browser is no longer available for interaction. Review the request status or skip this work.</p> : null}
+            {action.browser_state && action.browser_state !== "open" ? <InlineAlert severity="error" role="alert" title="This browser is no longer available for interaction. Review the request status or skip this work." /> : null}
             <p className="muted">Request expires {action.expires_at ? new Date(action.expires_at).toLocaleString() : "when the run ends"}.</p>
           </div>
           <div className="button-row">
-            <button className="secondary-button" type="button" disabled={claim.isPending || skip.isPending || Boolean(activeLease) || resumePending || Boolean(action.browser_state && action.browser_state !== "open")} onClick={() => claim.mutate(action.id)}>
+            <button className="primary-button" type="button" disabled={claim.isPending || skip.isPending || Boolean(activeLease) || resumePending || Boolean(action.browser_state && action.browser_state !== "open")} onClick={() => claim.mutate(action.id)}>
               <ShieldCheck size={16} aria-hidden="true" /> Take browser control
             </button>
             <button className="secondary-button" type="button" disabled={skip.isPending || claim.isPending || release.isPending} onClick={() => skip.mutate(action.id)}>Skip this case/journey</button>
@@ -241,7 +343,13 @@ function HumanActionPanel({ context, inline = false, onControlChange }: {
         </article>
       ))}
 
-      {claim.isError ? <p role="alert">Browser control could not be claimed. The request remains available until it expires.</p> : null}
+      {claim.isError ? <InlineAlert severity="error" role="alert" title="Browser control could not be claimed.">
+        <p>{claim.error instanceof ApiError && claim.error.status === 503
+          ? "The browser owner could not provide control. Check the execution worker; request status is being refreshed."
+          : claim.error instanceof ApiError && claim.error.status === 409
+            ? "The request expired, changed, or is already controlled. Request status is being refreshed."
+            : "The handoff could not be confirmed. Check the refreshed request status before retrying."}</p>
+      </InlineAlert> : null}
       {activeLease && activeRequestId ? (
         <div className="hbv-active-section">
           <div className="hbv-active-header">
@@ -268,13 +376,13 @@ function HumanActionPanel({ context, inline = false, onControlChange }: {
                 return grant;
               }} />
           ) : (
-            <p role="alert">The browser owner did not provide a secure viewer. Control remains unavailable.</p>
+            <InlineAlert severity="error" role="alert" title="The browser owner did not provide a secure viewer. Control remains unavailable." />
           )}
         </div>
       ) : null}
-      {release.isError ? <p role="alert">Resume delivery failed. Retry Done to notify the worker. Tester control remains blocked until the handoff is verified.</p> : null}
+      {release.isError ? <InlineAlert severity="error" role="alert" title="Resume delivery failed. Retry Done to notify the worker. Tester control remains blocked until the handoff is verified." /> : null}
 
-      {skip.isError ? <p role="alert">Skip could not be confirmed. Retry Skip; the tester remains paused until browser control is safely revoked.</p> : null}
+      {skip.isError ? <InlineAlert severity="error" role="alert" title="Skip could not be confirmed. Retry Skip; the tester remains paused until browser control is safely revoked." /> : null}
 
       {leased.map((action) => (
         <article className="study-summary" key={action.id}>
@@ -305,7 +413,7 @@ function HumanActionPanel({ context, inline = false, onControlChange }: {
       </div>
       <p className="muted">Each decision applies to one recorded action. Approval does not authorize similar actions elsewhere.</p>
       {decisionMessage ? <p role="status" aria-live="polite">{decisionMessage}</p> : null}
-      {approvals.isError ? <p role="alert">Approval requests could not be loaded.</p> : null}
+      {approvals.isError ? <InlineAlert severity="error" role="alert" title="Approval requests could not be loaded." /> : null}
       {pendingApprovals.map((item) => (
         <article className="study-summary" key={item.id}>
           <ShieldCheck aria-hidden="true" />
@@ -328,7 +436,7 @@ function HumanActionPanel({ context, inline = false, onControlChange }: {
         </div>
       </article>)}
       {approvals.data?.length === 0 ? <p className="muted">No sensitive action is awaiting approval.</p> : null}
-      {decision.isError ? <p role="alert">That approval is no longer available; refresh the page.</p> : null}
+      {decision.isError ? <InlineAlert severity="error" role="alert" title="That approval is no longer available; refresh the page." /> : null}
       </section>
       </> : null}
 

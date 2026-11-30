@@ -1,3 +1,4 @@
+import { InlineAlert } from "../../components/ui/Feedback";
 import { statusLabel } from "../../lib/format";
 import { useEffect } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -11,10 +12,12 @@ import {
   journeyBlocker,
   journeyIdentity,
 } from "../../lib/journeyPresentation";
-import { ArtifactEvidence } from "./FindingDetailPage";
-import { StatusBadge } from "../../components/ui/StatusBadge";
+import { ArtifactEvidence } from "../../components/markettwin/ArtifactEvidence";
+import { ExecutionBadge, OutcomeBadge, StatusBadge } from "../../components/ui/StatusBadge";
 import { EmptyState, ErrorPanel, LoadingPanel } from "../../components/ui/StateViews";
 import { Button } from "../../components/ui/button";
+import { Breadcrumbs } from "../../components/ui/Breadcrumbs";
+import { LoadMore } from "../../components/ui/Pagination";
 
 export function JourneyDetailPage() {
   const { run, user } = useOutletContext<RunContext>();
@@ -96,9 +99,14 @@ export function JourneyDetailPage() {
 
   return (
     <section>
-      <Link className="back-link" to={`/runs/${run.id}/journeys`}>
-        ← All journeys
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: "Tests", to: "/runs" },
+          { label: "Run overview", to: `/runs/${run.id}/overview` },
+          { label: "Journeys", to: `/runs/${run.id}/journeys` },
+          { label: identity.discovery ? "Browser discovery" : journey.mission_title },
+        ]}
+      />
 
       <div className="journey-header-card">
         <div className="section-heading">
@@ -113,7 +121,7 @@ export function JourneyDetailPage() {
             </p>
           </div>
           <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-            <StatusBadge status={journey.execution_status ?? "not started"} />
+            <ExecutionBadge status={journey.execution_status ?? "not started"} />
             <Button
               variant="secondary"
               disabled={query.isFetching}
@@ -138,7 +146,7 @@ export function JourneyDetailPage() {
           {!identity.discovery ? (
             <span className="journey-meta-chip">
               Product outcome:{" "}
-              <StatusBadge status={journey.outcome ?? "not recorded"} />
+              <OutcomeBadge outcome={journey.outcome ?? "not recorded"} />
             </span>
           ) : null}
         </div>
@@ -158,15 +166,13 @@ export function JourneyDetailPage() {
           </Link>
           <span aria-hidden="true">·</span>
           <Link className="text-link" to={`/runs/${run.id}/human-action`}>
-            Human Assistance history
+            Human assistance history
           </Link>
         </nav>
       </div>
 
       {journey.error_message ? (
-        <p className="error-text" role="alert">
-          {journey.error_message}
-        </p>
+        <InlineAlert severity="error" title={journey.error_message} />
       ) : null}
       {blocker ? (
         <p className="inline-note" role="status">
@@ -195,7 +201,7 @@ export function JourneyDetailPage() {
                     <span className="journey-step-tag">
                       Step {item.step_number} · {item.action_type.replaceAll("_", " ")}
                     </span>
-                    <StatusBadge status={item.status} />
+                    <StatusBadge status={item.status} source="journeyExecution" />
                   </div>
                   <strong>{item.action_summary}</strong>
                 </button>
@@ -209,14 +215,12 @@ export function JourneyDetailPage() {
             />
           ) : null}
           {query.hasNextPage ? (
-            <Button
-              variant="secondary"
-              disabled={query.isFetchingNextPage}
-              onClick={() => void query.fetchNextPage()}
-              style={{ marginTop: "14px", width: "100%" }}
-            >
-              {query.isFetchingNextPage ? "Loading…" : "Load more steps"}
-            </Button>
+            <LoadMore
+              noun="steps"
+              loaded={steps.length}
+              loading={query.isFetchingNextPage}
+              onLoad={() => void query.fetchNextPage()}
+            />
           ) : null}
           {query.isFetchNextPageError ? (
             <ErrorPanel
@@ -284,7 +288,7 @@ export function JourneyDetailPage() {
                 </dd>
                 <dt>Result</dt>
                 <dd>
-                  <StatusBadge status={observation.status} />
+                  <StatusBadge status={observation.status} source="assertion" />
                 </dd>
                 {observation.reason ? (
                   <>
@@ -356,6 +360,7 @@ export function JourneyDetailPage() {
                 <>
                   {" "}
                   <StatusBadge
+                    source="assertion"
                     status={
                       entries.find((entry) => entry.criterion === criterion)
                         ?.status ?? "not reported"

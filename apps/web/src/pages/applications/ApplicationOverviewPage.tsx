@@ -8,7 +8,7 @@ import {
   ErrorPanel,
   LoadingPanel,
 } from "../../components/ui/StateViews";
-import { StatusBadge, TestStatusBadge } from "../../components/ui/StatusBadge";
+import { NeutralTag, StatusBadge, TestStatusBadge } from "../../components/ui/StatusBadge";
 import { ApiError, api } from "../../lib/api";
 import { testTitle, textValue } from "../../lib/format";
 import { canManageLifecycle, canWriteWorkspace } from "../../lib/permissions";
@@ -112,7 +112,7 @@ export function ApplicationOverviewPage() {
         title={application.name}
         description={
           application.description ||
-          "Configure authorized target environments and run browser tests against this application."
+          "Configure authorized targets and run browser tests against this application."
         }
         action={primaryAction}
       />
@@ -127,20 +127,26 @@ export function ApplicationOverviewPage() {
         <Link className="tab-link" to={`/applications/${application.id}/runs`}>
           Tests{runsState.status === "ready" ? ` (${runsState.data.length})` : ""}
         </Link>
+        <Link className="tab-link" to={`/applications/${application.id}/personas`}>
+          Personas
+        </Link>
+        <Link className="tab-link" to={`/applications/${application.id}/knowledge`}>
+          Knowledge
+        </Link>
       </div>
 
       <section className="section-block" aria-labelledby="app-targets-heading">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Environments</p>
+            <p className="eyebrow">Targets</p>
             <h2 id="app-targets-heading">Targets</h2>
           </div>
           {canWrite && targetsState.status === "ready" ? (
             <Link
-              className="secondary-button compact"
+              className="primary-button compact"
               to={`/applications/${application.id}/targets/new`}
             >
-              <Icon name="plus" size={14} /> Add target
+              <Icon name="plus" size={16} /> Add target
             </Link>
           ) : null}
         </div>
@@ -151,7 +157,7 @@ export function ApplicationOverviewPage() {
         ) : targetsData.length === 0 ? (
           <EmptyState
             title="No targets configured"
-            copy="Add a local, staging, QA, demo, or production environment before running tests."
+            copy="Add a local, staging, QA, demo, or production target before running tests."
             action={
               canWrite ? (
                 <Link
@@ -192,13 +198,13 @@ export function ApplicationOverviewPage() {
                     to={`/targets/${target.id}`}
                   >
                     <span className="row-icon">
-                      <Icon name="target" size={17} />
+                      <Icon name="target" size={20} />
                     </span>
                     <div className="row-primary">
                       <strong>{target.name}</strong>
                       <span>{target.base_url}</span>
                     </div>
-                    <span className="environment-label">{target.environment}</span>
+                    <NeutralTag>{target.environment}</NeutralTag>
                     <StatusBadge status={authStatus} />
                     <Icon name="arrow" size={16} />
                   </Link>

@@ -8,7 +8,7 @@ import {
   ErrorPanel,
   LoadingPanel,
 } from "../../components/ui/StateViews";
-import { StatusBadge } from "../../components/ui/StatusBadge";
+import { NeutralTag, StatusBadge } from "../../components/ui/StatusBadge";
 import { ApiError, api } from "../../lib/api";
 import { canManageLifecycle, canWriteWorkspace } from "../../lib/permissions";
 import { isAuthorizationActive } from "../../lib/targetAuthorization";
@@ -33,17 +33,24 @@ export function TargetsPage() {
           try {
             const authorization = await api.getAuthorization(target.id);
             const active = isAuthorizationActive(authorization);
-            return { target, authorization, active };
+            return { target, authorization, active, authUnknown: false };
           } catch (error) {
             if (error instanceof ApiError && error.status === 404) {
-              return { target, authorization: null, active: false };
+              return { target, authorization: null, active: false, authUnknown: false };
             }
-            return { target, authorization: null, active: false };
+            return { target, authorization: null, active: false, authUnknown: true };
           }
         }),
       );
       return targetsWithAuth;
     },
+    [applicationId, revision],
+  );
+
+  // All hooks run unconditionally, before any early return: the runs
+  // request feeds the tab-strip counts.
+  const runsState = useAsync(
+    () => api.listRuns(applicationId),
     [applicationId, revision],
   );
 
@@ -55,13 +62,12 @@ export function TargetsPage() {
   const canWrite =
     canWriteWorkspace(workspace.role) && appState.data.status === "active";
   const targets = targetsState.data ?? [];
-
   return (
     <>
       <PageHeader
         eyebrow={appState.data.name}
         title="Targets"
-        description="Environments MarketTwin may test after explicit authorization."
+        description="Targets MarketTwin may test after explicit authorization."
         action={
           canWrite ? (
             <Link
@@ -81,12 +87,14 @@ export function TargetsPage() {
         >
           Overview
         </Link>
-        <span className="tab-link active">Targets</span>
+        <span className="tab-link active">
+          Targets{targetsState.status === "ready" ? ` (${targets.length})` : ""}
+        </span>
         <Link
           className="tab-link"
           to={`/applications/${applicationId}/runs`}
         >
-          Tests
+          Tests{runsState.status === "ready" ? ` (${runsState.data.length})` : ""}
         </Link>
       </div>
 
@@ -114,7 +122,7 @@ export function TargetsPage() {
       ) : targets.length === 0 ? (
         <EmptyState
           title="No targets configured"
-          copy="Add an environment before creating a test. Initial execution origins are derived from the base URL."
+          copy="Add a target before creating a test. Initial execution origins are derived from the base URL."
           action={
             canWrite ? (
               <Link
@@ -128,7 +136,7 @@ export function TargetsPage() {
         />
       ) : (
         <div className="data-list" role="list">
-          {targets.map(({ target, authorization, active }) => {
+          {targets.map(({ target, authorization, active, authUnknown }) => {
             const authStatus = active
               ? "authorized"
               : authorization?.status === "revoked"
@@ -143,17 +151,21 @@ export function TargetsPage() {
               <div className="deletable-row" key={target.id} role="listitem">
                 <Link className="data-row" to={`/targets/${target.id}`}>
                   <span className="row-icon">
-                    <Icon name="target" size={17} />
+                    <Icon name="target" size={20} />
                   </span>
                   <div className="row-primary">
                     <strong>{target.name}</strong>
                     <span style={{ wordBreak: "break-all" }}>{target.base_url}</span>
                   </div>
-                  <span className="environment-label">{target.environment}</span>
-                  <StatusBadge status={authStatus} />
+                  <NeutralTag>{target.environment}</NeutralTag>
+                  {authUnknown ? (
+                    <NeutralTag>Not checked</NeutralTag>
+                  ) : (
+                    <StatusBadge status={authStatus} />
+                  )}
                   <Icon name="arrow" size={16} />
                 </Link>
-                {!active && canWrite ? (
+                {!active && !authUnknown && canWrite ? (
                   <Link
                     to={`/targets/${target.id}/authorization`}
                     className="secondary-button compact"

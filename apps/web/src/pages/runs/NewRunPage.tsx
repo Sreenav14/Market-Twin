@@ -16,6 +16,8 @@ import {
   Spinner,
 } from "../../components/ui/StateViews";
 import { Button } from "../../components/ui/button";
+import { ErrorSummary, FieldError, RequiredMark } from "../../components/ui/Field";
+import { InlineAlert } from "../../components/ui/Feedback";
 import { ApiError, api, type TestingDepth } from "../../lib/api";
 import { canWriteWorkspace } from "../../lib/permissions";
 import { AppShellContext } from "../../layouts/AppShell";
@@ -43,8 +45,9 @@ function isLoopbackHost(host: string) {
   const octets = normalized.split(".").map(Number);
   return octets.length === 4 && octets[0] === 127 && octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255);
 }
-export function NewRunPage() {
-  const { applicationId = "" } = useParams();
+export function NewRunPage({ applicationIdOverride, fixedKind }: { applicationIdOverride?: string; fixedKind?: "slop" } = {}) {
+  const { applicationId: routeApplicationId = "" } = useParams();
+  const applicationId = applicationIdOverride ?? routeApplicationId;
   const [params] = useSearchParams();
   const requestedTarget = params.get("target") ?? "";
   const navigate = useNavigate();
@@ -53,23 +56,30 @@ export function NewRunPage() {
   const [brief, setBrief] = useState("");
   const [name, setName] = useState("");
   const [testingDepth, setTestingDepth] = useState<TestingDepth>("medium");
+  const [allowOffsiteNavigation, setAllowOffsiteNavigation] = useState(false);
   const requestedMode = params.get("mode");
-  const [executionMode, setExecutionMode] = useState(requestedMode === "legacy_persona" || requestedMode === "deep_feature_v1" ? requestedMode : "discovery_contract_v1");
+  // U-P8: one create flow, three run kinds. Legacy ?mode= values map
+  // onto their unified successor kinds.
+  const initialKind = requestedMode === "legacy_persona" || requestedMode === "persona"
+    ? "persona"
+    : requestedMode === "slop" ? "slop" : "explore_test";
+  const [runKind, setRunKind] = useState(fixedKind ?? initialKind);
   const [humanActionApprovals, setHumanActionApprovals] = useState(false);
   const [sensitiveActionRules, setSensitiveActionRules] = useState("[]");
+  const [rulesError, setRulesError] = useState<string | null>(null);
   const [syntheticFixtureApproval, setSyntheticFixtureApproval] = useState(false);
-  const [knowledgeIds, setKnowledgeIds] = useState<string[]>([]);
+  const [harnessRunMode, setHarnessRunMode] = useState<"read_only" | "standard">("read_only");
+  const [approvedTestData, setApprovedTestData] = useState<{ key: string; value: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [createdRunId, setCreatedRunId] = useState<string | null>(null);
+  // Punish late, reward early (Spec 3 §6.2/§6.4): a failed submit
+  // produces an error summary plus per-field messages; each message
+  // clears the instant its value is fixed (derived, not stored).
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const submitting = useRef(false);
+  const creationRequestId = useRef<string | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const canWrite = canWriteWorkspace(workspace.role);
-  const knowledgeState = useQuery({
-    queryKey: ["ingestion", user.id, workspace.id, applicationId],
-    enabled: canWrite,
-    queryFn: () => api.listIngestion(workspace.id, applicationId),
-  });
   const state = useQuery({
     queryKey: ["test-targets", user.id, applicationId],
     enabled: canWrite,
@@ -117,50 +127,72 @@ export function NewRunPage() {
     return target.allowed_origins.every((origin) => origin.scheme === "http" && !origin.include_subdomains && isLoopbackHost(origin.hostname));
   })());
   useEffect(() => {
-    if (!fixtureApprovalEligible || executionMode !== "deep_feature_v1") {
+    if (!fixtureApprovalEligible || runKind !== "explore_test") {
       setSyntheticFixtureApproval(false);
     }
-  }, [fixtureApprovalEligible, executionMode]);
+  }, [fixtureApprovalEligible, runKind]);
   useEffect(() => {
-    if (!approvalsEligible || executionMode !== "deep_feature_v1") {
+    if (!approvalsEligible || runKind !== "explore_test") {
       setHumanActionApprovals(false);
     }
-  }, [approvalsEligible, executionMode]);
+  }, [approvalsEligible, runKind]);
+  const briefError = runKind !== "slop" && submitAttempted && brief.trim().length < 10
+    ? "Describe your goal in at least 10 characters."
+    : null;
+  const targetError = submitAttempted && !target
+    ? "Choose an authorized target to continue."
+    : null;
+  const summaryErrors = [
+    ...(targetError ? [{ targetId: "test-target", message: targetError }] : []),
+    ...(briefError ? [{ targetId: "test-brief", message: briefError }] : []),
+  ];
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current) return;
-    if (!target || brief.trim().length < 10) {
-      setError(
-        "Choose an authorized target and describe your goal in at least 10 characters.",
-      );
-      textarea.current?.focus();
+    setSubmitAttempted(true);
+    if (!target || (runKind !== "slop" && brief.trim().length < 10)) {
       return;
     }
+    let parsedRules: unknown[] = [];
+    if (humanActionApprovals) {
+      try {
+        const parsed: unknown = JSON.parse(sensitiveActionRules);
+        if (!Array.isArray(parsed)) throw new Error("not a list");
+        parsedRules = parsed as unknown[];
+      } catch {
+        setRulesError("The approval rules must be a JSON list. Fix the rules under Security and authorization, then try again.");
+        return;
+      }
+    }
+    setRulesError(null);
     submitting.current = true;
     setBusy(true);
     setError(null);
     try {
+      creationRequestId.current ??= crypto.randomUUID();
       const run = await api.createRun(
         applicationId,
         target.id,
-        brief.trim(),
-        knowledgeIds,
+        runKind === "slop" ? "Audit UI quality across all discovered authorized pages and states." : brief.trim(),
         testingDepth,
         name,
-        executionMode,
+        runKind,
         undefined,
-        humanActionApprovals && approvalsEligible && executionMode === "deep_feature_v1",
-        syntheticFixtureApproval && fixtureApprovalEligible && executionMode === "deep_feature_v1",
-        humanActionApprovals ? JSON.parse(sensitiveActionRules) as unknown[] : [],
+        humanActionApprovals && approvalsEligible && runKind === "explore_test",
+        syntheticFixtureApproval && fixtureApprovalEligible && runKind === "explore_test",
+        humanActionApprovals ? parsedRules : [],
         undefined,
-        executionMode !== "discovery_contract_v1",
+        true,
+        allowOffsiteNavigation,
+        runKind === "explore_test" ? harnessRunMode : undefined,
+        runKind === "explore_test" && harnessRunMode === "standard"
+          ? approvedTestData.filter((entry) => entry.key.trim().length > 0)
+          : [],
+        creationRequestId.current,
       );
+      creationRequestId.current = null;
       setBrief("");
-      if (executionMode === "discovery_contract_v1") {
-        setCreatedRunId(run.id);
-        await api.startRun(run.id);
-        navigate(`/runs/${run.id}/contract`);
-      } else navigate(`/runs/${run.id}/overview`);
+      navigate(`/runs/${run.id}/overview`);
     } catch (error) {
       setError(
         error instanceof Error
@@ -172,11 +204,11 @@ export function NewRunPage() {
       setBusy(false);
     }
   }
-  const header = (
+  const header = fixedKind ? null : (
     <PageHeader
       eyebrow="New test"
-      title={executionMode === "discovery_contract_v1" ? "Here's my app" : "Create a test"}
-      description={executionMode === "discovery_contract_v1" ? "Choose your app and tell the testers who it is for." : "Choose a target and describe the task to test."}
+      title={runKind === "slop" ? "Configure UI audit" : "Start a test"}
+      description={runKind === "slop" ? "Audit discoverable authorized pages and UI states; coverage gaps are reported." : "Choose a target, pick the kind of test, and describe what matters."}
     />
   );
   if (!canWrite)
@@ -276,21 +308,38 @@ export function NewRunPage() {
     <>
       {header}
       <div className="study-create-layout">
-        <form className="study-composer" onSubmit={submit}>
+        <form className="study-composer" onSubmit={submit} noValidate>
+          {submitAttempted && summaryErrors.length ? <ErrorSummary errors={summaryErrors} /> : null}
+          {!fixedKind ? <fieldset className="run-create-zone" disabled={busy}>
+            <legend>Kind of test</legend>
+            {[
+              ["explore_test", "Explore & Test"],
+              ["persona", "Persona Test"],
+              ["slop", "Check the look"],
+            ].map(([value, label]) => (
+              <label key={value}>
+                <input type="radio" name="execution-mode" value={value}
+                  checked={runKind === value} onChange={() => setRunKind(value)} />
+                {label}
+              </label>
+            ))}
+          </fieldset> : null}
           <section className="run-create-zone" aria-labelledby="what-to-test-heading">
             <h2 id="what-to-test-heading">What to test</h2>
           <div className="composer-knowledge form-grid">
-            <label htmlFor="test-name">Test name <span className="muted">Optional</span></label>
+            <label htmlFor="test-name">Test name <RequiredMark required={false} /></label>
             <input className="text-input" id="test-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} disabled={busy} placeholder="For example, Pricing clarity" aria-describedby="test-name-help" />
             <p className="form-help" id="test-name-help">A short label for lists and activity. A unique incremental ID is assigned automatically. Your testing goal stays separate below.</p>
           </div>
-          <div className="composer-target">
-            <label htmlFor="test-target">{executionMode === "discovery_contract_v1" ? "App" : "Application target"}</label>
+          <div className="composer-knowledge form-grid">
+            <label htmlFor="test-target">{runKind === "explore_test" ? "App" : "Application target"} <RequiredMark required /></label>
             <select
               id="test-target"
               name="target"
               value={target?.id || ""}
               onChange={(event) => setTargetId(event.target.value)}
+              aria-invalid={!target || targetError ? true : undefined}
+              aria-describedby={!target || targetError ? "test-target-error" : undefined}
             >
               {!target ? <option value="" disabled>Choose an authorized target</option> : null}
               {targets.map((item) => (
@@ -299,22 +348,22 @@ export function NewRunPage() {
                 </option>
               ))}
             </select>
-            {!target ? <p role="alert" className="form-error">The requested target is unavailable or not authorized. Choose an authorized target to continue.</p> : null}
-            <span className="authorized-label">
-              <ShieldCheck size={15} aria-hidden="true" />
+            {!target ? <FieldError id="test-target-error">The requested target is unavailable or not authorized. Choose an authorized target to continue.</FieldError> : targetError ? <FieldError id="test-target-error">{targetError}</FieldError> : null}
+            <p className="form-help">
+              <ShieldCheck size={16} aria-hidden="true" />{" "}
               {target ? "Authorized" : "Target required"}
-            </span>
+            </p>
           </div>
-          {executionMode === "discovery_contract_v1" ? <div className="composer-knowledge form-grid">
+          {runKind === "explore_test" ? <div className="composer-knowledge form-grid">
             <div className="composer-app-url">
               <label htmlFor="app-url">App URL</label>
               <input id="app-url" className="text-input" readOnly value={target?.base_url || ""} aria-describedby="app-url-help" />
               <p id="app-url-help" className="form-help">Choose an authorized app above to explore its address.</p>
             </div>
           </div> : null}
-          <div className="composer-body">
+          {runKind !== "slop" ? <div className="composer-body">
             <label className="composer-label" htmlFor="test-brief">
-              {executionMode === "discovery_contract_v1" ? "What is this app and who is it for?" : "Your testing goal"}
+              {runKind === "explore_test" ? "What is this app and who is it for?" : "Your testing goal"} <RequiredMark required />
             </label>
             <textarea
               ref={textarea}
@@ -328,8 +377,8 @@ export function NewRunPage() {
               placeholder="Can a first-time customer understand our pricing and choose the right plan?…"
               maxLength={4000}
               rows={6}
-              aria-describedby={error ? "brief-help brief-count brief-error" : "brief-help brief-count"}
-              aria-invalid={Boolean(error)}
+              aria-describedby={briefError ? "brief-help brief-count brief-error" : "brief-help brief-count"}
+              aria-invalid={briefError ? true : undefined}
             />
             <div className="composer-meta">
               <span id="brief-help">
@@ -344,6 +393,7 @@ export function NewRunPage() {
               {examples.map((example) => (
                 <button
                   key={example.title}
+                  className="brief-example-button"
                   type="button"
                   onClick={() => {
                     setBrief(example.brief);
@@ -354,72 +404,86 @@ export function NewRunPage() {
                 </button>
               ))}
             </div>
-          </div>
+          </div> : null}
           </section>
           <section className="run-create-zone" aria-labelledby="how-to-execute-heading">
             <h2 id="how-to-execute-heading">How to execute</h2>
           <div className="composer-knowledge form-grid">
-            <label htmlFor="execution-mode">Testing mode</label>
-            <select id="execution-mode" value={executionMode} disabled={busy} onChange={(event) => setExecutionMode(event.target.value)}>
-              <option value="legacy_persona">Older exploratory journeys</option>
-              <option value="deep_feature_v1">Feature cases — experimental</option>
-              <option value="discovery_contract_v1">Explore, approve and test</option>
-            </select>
-            {executionMode === "deep_feature_v1" ? <p className="form-help">Tests one bounded feature with recorded assertions. Undocumented expectations remain unconfirmed.</p> : null}
-            <label htmlFor="testing-depth">Testing depth</label>
+            {runKind === "explore_test" ? <p className="form-help">The agent explores your app, checks every button, field and link it finds, and proves every problem twice before reporting it. This is the only kind that produces a ready / not-ready verdict.</p> : null}
+            {runKind === "persona" ? <p className="form-help">Testers with real conditions — slow phone, keyboard only, first visit — walk the app and report what they felt, in their own words. No scores, and it never changes a verdict.</p> : null}
+            {runKind === "slop" ? <p className="form-help">Audit UI quality: placeholder content, broken images, contrast, generic wording and JavaScript errors. The score describes measured issues, not whether AI created the site. Review page coverage alongside the score.</p> : null}
+            {runKind !== "slop" ? <><label htmlFor="testing-depth">Testing depth</label>
             <select id="testing-depth" value={testingDepth} disabled={busy} onChange={(event) => setTestingDepth(event.target.value as TestingDepth)} aria-describedby="testing-depth-help">
               <option value="low">Low — focused coverage</option>
               <option value="medium">Medium — balanced coverage</option>
               <option value="high">High — broader coverage</option>
             </select>
-            <p id="testing-depth-help" className="form-help">{executionMode === "discovery_contract_v1" ? <>Up to {testingDepth === "low" ? "3" : testingDepth === "medium" ? "6" : "8"} approved journeys, each tested from three tester perspectives. Testers explore first; you approve the checks before testing begins. Broader coverage takes longer.</> : executionMode === "deep_feature_v1" ? <>Feature cases run up to {testingDepth === "low" ? "3" : testingDepth === "medium" ? "6" : "8"} cases. Broader coverage takes longer.</> : <>Three testers check up to {testingDepth === "low" ? "1 goal (3 journeys)" : testingDepth === "medium" ? "2 goals (6 journeys)" : "4 goals (12 journeys)"}. Broader coverage takes longer.</>}</p>
-          </div>
-          <details className="composer-disclosure">
-            <summary>Knowledge for this test <span>Optional</span></summary>
-          <section className="composer-knowledge" aria-labelledby="test-knowledge-heading">
-            <h2 id="test-knowledge-heading" className="visually-hidden">Knowledge for this test <span className="muted">Optional</span></h2>
-            <p className="form-help">Select approved knowledge attached to this application before testers are created. You can select up to 10 sets.</p>
-            {knowledgeState.isPending ? <p className="form-note" role="status">Loading approved knowledge…</p> : knowledgeState.isError ? (
-              <p className="form-error" role="alert">Could not load knowledge. <Button variant="ghost" size="sm" onClick={() => void knowledgeState.refetch()}>Try again</Button></p>
-            ) : knowledgeState.data.filter((entry) => entry.status === "approved").length ? (
-              <fieldset className="knowledge-choices"><legend className="visually-hidden">Select approved knowledge sets</legend>
-                {knowledgeState.data.filter((entry) => entry.status === "approved").map((entry) => (
-                  <div className="knowledge-choice" key={entry.id}>
-                    <label><input type="checkbox" checked={knowledgeIds.includes(entry.id)} disabled={busy || (knowledgeIds.length >= 10 && !knowledgeIds.includes(entry.id))} onChange={(event) => setKnowledgeIds((previous) => event.target.checked ? [...previous, entry.id] : previous.filter((id) => id !== entry.id))} /><span><strong>{entry.name}</strong><span className="muted">{entry.knowledge_count} knowledge items · {entry.artifact_count} artifacts · {entry.skill_count} Skills</span></span></label>
-                    <Link className="text-link" to={`/knowledge/review/${entry.id}`} target="_blank" rel="noreferrer">View<span className="visually-hidden"> {entry.name} in a new tab</span></Link>
+            <p id="testing-depth-help" className="form-help">{runKind === "explore_test" ? <>Depth controls exploration coverage.</> : <>Depth controls how many personas are selected.</>}</p></> : null}
+            {runKind === "explore_test" ? <>
+              <fieldset disabled={busy}>
+                <legend>Run mode</legend>
+                <label>
+                  <input type="radio" name="run-mode" value="read_only"
+                    checked={harnessRunMode === "read_only"} onChange={() => setHarnessRunMode("read_only")} />
+                  Read-only
+                </label>
+                <p className="form-help">Looks and checks only. Nothing on the site is changed.</p>
+                <label>
+                  <input type="radio" name="run-mode" value="standard"
+                    checked={harnessRunMode === "standard"} onChange={() => setHarnessRunMode("standard")} />
+                  Standard
+                </label>
+                <p className="form-help">Also fills forms and makes reversible changes, using only test data you approve below.</p>
+              </fieldset>
+              {harnessRunMode === "standard" ? <div className="approved-test-data">
+                <p className="form-help">Test data for form fills in this run. The built-in keys valid_name, valid_email, invalid_email and empty are already covered — add a row only to override one of them or to cover a field the built-ins do not fit. Values are stored with the run and never shown in results.</p>
+                {approvedTestData.map((entry, index) => (
+                  <div className="approved-test-data-row" key={index}>
+                    <label>
+                      Key
+                      <input className="text-input" aria-label={`Test data key ${index + 1}`} value={entry.key} disabled={busy} placeholder="company_name" onChange={(event) => setApprovedTestData((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, key: event.target.value } : row))} />
+                    </label>
+                    <label>
+                      Value
+                      <input className="text-input" aria-label={`Test data value ${index + 1}`} value={entry.value} disabled={busy} onChange={(event) => setApprovedTestData((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, value: event.target.value } : row))} />
+                    </label>
+                    <button type="button" className="text-link" aria-label={`Remove test data row ${index + 1}`} disabled={busy} onClick={() => setApprovedTestData((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}>Remove</button>
                   </div>
                 ))}
-              </fieldset>
-            ) : <p className="muted">No approved knowledge attached yet. <Link className="text-link" to="/knowledge/review" target="_blank" rel="noreferrer">Review knowledge</Link> and attach a set to this application, or continue without knowledge.</p>}
-          </section>
-          </details>
+                <button type="button" className="text-link" disabled={busy} onClick={() => setApprovedTestData((rows) => [...rows, { key: "", value: "" }])}>Add test data</button>
+              </div> : null}
+            </> : null}
+          </div>
           </section>
           <details className="composer-disclosure security-disclosure">
             <summary>Security and authorization</summary>
           <section className="run-create-zone" aria-labelledby="run-security-heading">
             <h2 id="run-security-heading" className="visually-hidden">Security and authorization</h2>
           <p className="form-help">Only controls permitted by the selected target and test mode are available here. Credentials never belong in the test brief or policy fields.</p>
+          <label><input type="checkbox" checked={allowOffsiteNavigation} onChange={(event) => setAllowOffsiteNavigation(event.target.checked)} /> Allow off-site navigation</label>
+          <p className="form-help">The lead agent checks outside navigation. Outside sites are browse-only, with up to 3 domains and 20 minutes of off-site browsing.</p>
           <p className="form-help">Testers start without login setup. If a login or protected interaction blocks execution, the tester pauses and asks for help. You can take control within approved origins or skip that case or journey.</p>
-          {approvalsEligible && executionMode === "deep_feature_v1" ? (
+          {approvalsEligible && runKind === "explore_test" ? (
             <section className="composer-knowledge" aria-labelledby="action-approval-heading">
               <h2 id="action-approval-heading">Sensitive action approval</h2>
               <label className="knowledge-choice">
-                <input type="checkbox" checked={humanActionApprovals} disabled={busy} onChange={(event) => setHumanActionApprovals(event.target.checked)} />
+                <input type="checkbox" className="mt-checkbox" checked={humanActionApprovals} disabled={busy} onChange={(event) => setHumanActionApprovals(event.target.checked)} />
                 <span>Pause for owner/admin approval before eligible Save, Create, Update, Publish, or form Submit actions</span>
               </label>
               <p className="form-help">Each approval is bound to one exact action and authorized target, expires after ten minutes, and can be used once. Delete, payment, messaging, role, permission, and data-export actions stay blocked.</p>
               {humanActionApprovals ? <>
                 <label htmlFor="sensitive-action-rules">Declared synthetic effects and reset confirmation (JSON)</label>
-                <textarea className="text-input" id="sensitive-action-rules" value={sensitiveActionRules} onChange={(event) => setSensitiveActionRules(event.target.value)} disabled={busy} rows={5} />
+                <textarea className="text-input" id="sensitive-action-rules" value={sensitiveActionRules} onChange={(event) => { setSensitiveActionRules(event.target.value); setRulesError(null); }} disabled={busy} rows={5} aria-invalid={rulesError ? true : undefined} aria-describedby={rulesError ? "sensitive-action-rules-error" : undefined} />
+                {rulesError ? <FieldError id="sensitive-action-rules-error">{rulesError}</FieldError> : null}
                 <p className="form-help">Declare the exact button name, category, optional named scope, nonsecret resource reference, and test_data_reset_confirmed: true. Empty rules block all effects. Use dedicated synthetic test data only.</p>
               </> : null}
             </section>
           ) : null}
-          {fixtureApprovalEligible && executionMode === "deep_feature_v1" ? (
+          {fixtureApprovalEligible && runKind === "explore_test" ? (
             <section className="composer-knowledge" aria-labelledby="fixture-approval-heading">
               <h2 id="fixture-approval-heading">Synthetic fixture assertions</h2>
               <label className="knowledge-choice">
-                <input type="checkbox" checked={syntheticFixtureApproval} disabled={busy} onChange={(event) => setSyntheticFixtureApproval(event.target.checked)} />
+                <input type="checkbox" className="mt-checkbox" checked={syntheticFixtureApproval} disabled={busy} onChange={(event) => setSyntheticFixtureApproval(event.target.checked)} />
                 <span>Enable the local registration fixture and its one-time Save approval</span>
               </label>
               <p className="form-help">This enables fixture-grounded assertions and the synthetic Save approval on an all-loopback local/test target.</p>
@@ -427,15 +491,15 @@ export function NewRunPage() {
           ) : null}
           </section>
           </details>
+          {briefError ? <FieldError id="brief-error">{briefError}</FieldError> : null}
           {error ? (
-            <p id="brief-error" className="composer-error" role="alert">
+            <InlineAlert severity="error" title="Could not create the test" role="alert">
               {error}
-            </p>
+            </InlineAlert>
           ) : null}
           <div className="composer-footer">
-            <p>{executionMode === "discovery_contract_v1" ? "Testers explore first. You approve the tests before they run." : "Creates a draft. Start it when you're ready."}</p>
-            {createdRunId && error ? <Link to={`/runs/${createdRunId}/overview`}>Your test was created. Check readiness and start it here.</Link> : null}
-            <Button type="submit" disabled={busy || !target || Boolean(createdRunId)}>
+            <p>{"Creates a draft. Start it when you're ready."}</p>
+            <Button type="submit" disabled={busy || !target}>
               {busy ? (
                 <>
                   <Spinner />
@@ -443,13 +507,13 @@ export function NewRunPage() {
                 </>
               ) : (
                 <>
-                  {executionMode === "discovery_contract_v1" ? "Explore the app" : "Create test"} <ArrowRight size={16} aria-hidden="true" />
+                  {runKind === "slop" ? "Create UI audit" : "Create test"} <ArrowRight size={16} aria-hidden="true" />
                 </>
               )}
             </Button>
           </div>
         </form>
-        <aside className="study-guidance">
+        {runKind !== "slop" ? <aside className="study-guidance">
           <h2>Writing the test brief</h2>
           <p>
             Describe who is using the application and what they need to complete.
@@ -477,7 +541,7 @@ export function NewRunPage() {
                 : "Public target"}
             </span>
           </div>
-        </aside>
+        </aside> : null}
       </div>
     </>
   );

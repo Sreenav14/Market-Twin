@@ -1,4 +1,7 @@
-import React, { useRef, useState } from "react";
+import "../../styles/marketing.css";
+import React, { useState } from "react";
+import { Tab, TabPanel, Tabs } from "../../components/ui/Tabs";
+import * as TabsPrimitive from "@radix-ui/react-tabs";
 import {
   CANONICAL_DEMO_DATA,
   ConceptPayload,
@@ -6,7 +9,7 @@ import {
 import {
   ConceptFooter,
   ConceptHeader,
-  CoverageBar,
+  OutcomeCoverageBar,
   ProofChip,
   TriptychSignature,
   UrlIntakeForm,
@@ -28,7 +31,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 }) => {
   const [heroTab, setHeroTab] = useState<"app" | "example" | "how">("app");
   const [exampleCardTab, setExampleCardTab] = useState<"results" | "watch">("results");
-  const urlInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleStartTest = () => {
     // Scroll to intake form and focus input
@@ -47,13 +49,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         color: "var(--ink)",
       }}
     >
-      {/* 1. Announcement Bar 36px (Plum #221244) */}
+      {/* 1. Announcement Bar 36px (ink band) */}
       <div
         className="w-full flex items-center justify-center font-meta-label transition-colors"
         style={{
           height: "36px",
           backgroundColor: "var(--plum)",
-          color: "#FFFFFF",
+          color: "var(--ink-on-dark)",
           paddingLeft: "16px",
           paddingRight: "16px",
         }}
@@ -62,9 +64,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           type="button"
           onClick={() => onNavigate && onNavigate("Example report")}
           className="on-dark hover:underline flex items-center gap-1 cursor-pointer"
-          style={{ background: "none", border: "none", color: "#FFFFFF", padding: 0 }}
+          style={{ background: "none", border: "none", color: "var(--ink-on-dark)", padding: 0 }}
         >
-          <span>New — see a full example test, start to finish →</span>
+          <span>New: see a full example test, start to finish</span>
         </button>
       </div>
 
@@ -75,134 +77,105 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         onStartTest={handleStartTest}
       />
 
-      {/* 3. Hero Section */}
+      {/* 3. Hero Section — copy and form left, the signature right, first screen */}
       <section
         style={{
-          paddingTop: "88px",
-          paddingBottom: "64px",
+          paddingTop: "40px",
+          paddingBottom: "48px",
           backgroundColor: "var(--paper)",
         }}
       >
         <div className="concept-marketing-container">
-          {/* Eyebrow */}
-          <div
-            className="font-meta-label"
-            style={{ color: "var(--flame-deep)", marginBottom: "16px" }}
-          >
-            YOUR APP, TESTED LIKE A PERSON
-          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-start">
+            <div>
+              {/* Eyebrow */}
+              <div
+                className="font-meta-label"
+                style={{ color: "var(--flame-deep)", marginBottom: "16px" }}
+              >
+                YOUR APP, TESTED LIKE A PERSON
+              </div>
 
-          {/* H1 */}
-          <h1
-            className="font-display"
-            style={{
-              color: "var(--ink)",
-              maxWidth: "720px",
-              margin: "0 0 24px 0",
-            }}
-          >
-            Know if your app is ready — before your customers find out.
-          </h1>
+              {/* H1 */}
+              <h1
+                className="font-display"
+                style={{
+                  color: "var(--ink)",
+                  maxWidth: "720px",
+                  margin: "0 0 24px 0",
+                }}
+              >
+                Know if your app is ready, before your customers find out.
+              </h1>
 
-          {/* Lede */}
-          <p
-            className="font-body"
-            style={{
-              color: "var(--ink-2)",
-              maxWidth: "640px",
-              margin: "0 0 16px 0",
-            }}
-          >
-            Give us your app&apos;s address. Three testers — an expert, a first-timer,
-            and someone in a hurry on their phone — try to use it the way real
-            people do. You get one honest answer, with proof: what worked, what
-            broke, and what we could not check.
-          </p>
+              {/* Lede — one sentence */}
+              <p
+                className="font-body"
+                style={{
+                  color: "var(--ink-2)",
+                  maxWidth: "640px",
+                  margin: "0 0 28px 0",
+                }}
+              >
+                Three testers (an expert, a first-timer, and someone in a hurry
+                on their phone) try your app the way real people do, and you
+                get one honest answer, with proof: what worked, what broke, and
+                what we could not check.
+              </p>
 
-          {/* Promise line */}
-          <p
-            className="font-body"
-            style={{
-              fontWeight: 600,
-              color: "var(--ink)",
-              margin: "0 0 32px 0",
-            }}
-          >
-            We only call something broken when the evidence proves it — twice.
-          </p>
+              {/* URL Intake Form */}
+              <UrlIntakeForm
+                onValidSubmit={(_origin, url) => {
+                  onStartTest?.(url);
+                }}
+              />
 
-          {/* URL Intake Form */}
-          <UrlIntakeForm
-            onValidSubmit={(_origin, url) => {
-              onStartTest?.(url);
-            }}
-          />
-
-          {/* Segmented Hero Control (Tablist) */}
-          <div style={{ marginTop: "32px" }}>
-            <div
-              role="tablist"
-              aria-label="Getting started options"
-              className="flex items-center gap-2 border-b"
-              style={{ borderColor: "var(--line)", marginBottom: "16px" }}
-            >
-              {[
-                { id: "app", label: "I have an app to test" },
-                { id: "example", label: "Show me an example" },
-                { id: "how", label: "How it works" },
-              ].map((t) => {
-                const isSelected = heroTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setHeroTab(t.id as "app" | "example" | "how")}
-                    className="font-button-label transition-colors"
-                    style={{
-                      minHeight: "44px",
-                      padding: "12px 16px",
-                      background: "none",
-                      border: "none",
-                      color: isSelected ? "var(--ink)" : "var(--ink-2)",
-                      cursor: "pointer",
-                      boxShadow: isSelected ? "inset 0 -2px 0 var(--ink)" : "none",
-                    }}
-                  >
-                    {t.label}
-                  </button>
-                );
-              })}
+              {/* Promise line — under the form, where it backs the action up */}
+              <p
+                className="font-body-small"
+                style={{
+                  fontWeight: 600,
+                  color: "var(--ink)",
+                  margin: "4px 0 0 0",
+                }}
+              >
+                We only call something broken when the evidence proves it, twice.
+              </p>
             </div>
 
-            {/* Panel 1 */}
-            {heroTab === "app" && (
-              <p className="font-body-small" style={{ color: "var(--ink-2)" }}>
-                One address is enough. No setup, no scripts.
-              </p>
-            )}
-
-            {/* Panel 2 */}
-            {heroTab === "example" && (
-              <p className="font-body-small" style={{ color: "var(--ink-2)" }}>
-                See our Thread &amp; Co. test below with 18 attempts, 3 viewpoints, and 2 confirmed problems.
-              </p>
-            )}
-
-            {/* Panel 3 */}
-            {heroTab === "how" && (
-              <p className="font-body-small" style={{ color: "var(--ink-2)" }}>
-                1. Tell us the address. 2. Testers try it for real. 3. You get one honest answer.
-              </p>
-            )}
+            {/* The signature, inside the first screen */}
+            <TriptychSignature compact={true} />
           </div>
-        </div>
-      </section>
 
-      {/* 4. Signature Visual Section */}
-      <section style={{ padding: "64px 0", backgroundColor: "var(--paper)" }}>
-        <div className="concept-marketing-container">
-          <TriptychSignature compact={false} />
+          {/* Hero tabs — ONE tabs recipe (ui/Tabs, APG via Radix) */}
+          <div style={{ marginTop: "40px" }}>
+            <Tabs
+              label="Getting started options"
+              value={heroTab}
+              onValueChange={(value) => setHeroTab(value as "app" | "example" | "how")}
+              tabs={<>
+                <Tab value="app">I have an app to test</Tab>
+                <Tab value="example">Show me an example</Tab>
+                <Tab value="how">How it works</Tab>
+              </>}
+            >
+              <TabPanel value="app">
+                <p className="font-body-small" style={{ color: "var(--ink-2)" }}>
+                  One address is enough. No setup, no scripts.
+                </p>
+              </TabPanel>
+              <TabPanel value="example">
+                <p className="font-body-small" style={{ color: "var(--ink-2)" }}>
+                  See our Thread &amp; Co. test below with 18 attempts, 3 viewpoints, and 2 confirmed problems.
+                </p>
+              </TabPanel>
+              <TabPanel value="how">
+                <p className="font-body-small" style={{ color: "var(--ink-2)" }}>
+                  1. Tell us the address. 2. Testers try it for real. 3. You get one honest answer.
+                </p>
+              </TabPanel>
+            </Tabs>
+          </div>
         </div>
       </section>
 
@@ -211,7 +184,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         style={{
           borderTop: "1px solid var(--line)",
           borderBottom: "1px solid var(--line)",
-          padding: "40px 0",
+          padding: "72px 0 40px",
           backgroundColor: "var(--paper)",
         }}
       >
@@ -275,50 +248,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               boxShadow: "var(--shadow-soft)",
             }}
           >
-            {/* WAI-ARIA tablist inside example card */}
-            <div
-              role="tablist"
-              aria-label="Example test views"
-              className="flex items-center gap-2 border-b"
-              style={{ borderColor: "var(--line)", marginBottom: "24px" }}
-            >
-              <button
-                role="tab"
-                aria-selected={exampleCardTab === "results"}
-                onClick={() => setExampleCardTab("results")}
-                className="font-button-label transition-colors"
-                style={{
-                  minHeight: "44px",
-                  padding: "12px 16px",
-                  background: "none",
-                  border: "none",
-                  color: exampleCardTab === "results" ? "var(--ink)" : "var(--ink-2)",
-                  cursor: "pointer",
-                  boxShadow: exampleCardTab === "results" ? "inset 0 -2px 0 var(--ink)" : "none",
-                }}
-              >
-                Test results
-              </button>
-              <button
-                role="tab"
-                aria-selected={exampleCardTab === "watch"}
-                onClick={() => setExampleCardTab("watch")}
-                className="font-button-label transition-colors"
-                style={{
-                  minHeight: "44px",
-                  padding: "12px 16px",
-                  background: "none",
-                  border: "none",
-                  color: exampleCardTab === "watch" ? "var(--ink)" : "var(--ink-2)",
-                  cursor: "pointer",
-                  boxShadow: exampleCardTab === "watch" ? "inset 0 -2px 0 var(--ink)" : "none",
-                }}
-              >
-                Watch live
-              </button>
-            </div>
-
-            {exampleCardTab === "results" ? (
+            {/* Example views — same tabs recipe (Radix list; panels below) */}
+            <TabsPrimitive.Root value={exampleCardTab} onValueChange={(value) => setExampleCardTab(value as "results" | "watch")}>
+              <TabsPrimitive.List className="mt-tabs-list" aria-label="Example test views" style={{ marginBottom: "24px" }}>
+                <TabsPrimitive.Trigger value="results" className="mt-tab">Test results</TabsPrimitive.Trigger>
+                <TabsPrimitive.Trigger value="watch" className="mt-tab">Watch live</TabsPrimitive.Trigger>
+              </TabsPrimitive.List>
+            <TabsPrimitive.Content value="results">
               <div>
                 <VerdictBlock
                   word={data.verdict.word}
@@ -330,11 +266,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 />
 
                 <div style={{ marginBottom: "24px" }}>
-                  <CoverageBar totals={data.totals} />
+                  <OutcomeCoverageBar totals={data.totals} />
                 </div>
 
                 <div className="flex flex-col gap-4" style={{ marginBottom: "24px" }}>
-                  <div className="flex items-center justify-between p-3 border rounded-md" style={{ borderColor: "var(--line)" }}>
+                  <div className="example-finding-row p-3 border rounded-md" style={{ borderColor: "var(--line)" }}>
                     <div>
                       <div className="font-h3" style={{ fontSize: "16px", color: "var(--ink)" }}>
                         {data.problems[0].title}
@@ -346,7 +282,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <ProofChip screenshots={data.problems[0].proof.screenshots} rechecked={true} />
                   </div>
 
-                  <div className="flex items-center justify-between p-3 border rounded-md" style={{ borderColor: "var(--line)" }}>
+                  <div className="example-finding-row p-3 border rounded-md" style={{ borderColor: "var(--line)" }}>
                     <div>
                       <div className="font-h3" style={{ fontSize: "16px", color: "var(--ink)" }}>
                         {data.problems[1].title}
@@ -372,7 +308,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ))}
                 </div>
               </div>
-            ) : (
+            </TabsPrimitive.Content>
+            <TabsPrimitive.Content value="watch">
               <div className="flex flex-col gap-4">
                 <div className="font-body-small" style={{ color: "var(--ink-2)" }}>
                   Snapshot: 1 of 3 testers finished · 9 of 18 attempts done
@@ -390,12 +327,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div className="font-body-small" style={{ color: "var(--ink-2)" }}>Track an order — waiting for a login · Waiting 6 minutes</div>
                 </div>
               </div>
-            )}
+            </TabsPrimitive.Content>
+            </TabsPrimitive.Root>
           </div>
         </div>
       </section>
 
-      {/* 7. How It Works Section (Peach Band #FCE8D8) */}
+      {/* 7. How It Works Section (sunken band) */}
       <section style={{ padding: "88px 0", backgroundColor: "var(--band-peach)" }}>
         <div className="concept-marketing-container">
           <h2
@@ -432,7 +370,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 Testers try it for real
               </h3>
               <p className="font-body" style={{ color: "var(--ink)", margin: 0 }}>
-                They click, type and pay like people do — and get stuck like people do.
+                They click, type and pay like people do, and get stuck like people do.
               </p>
             </div>
 
@@ -447,14 +385,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 You get one answer
               </h3>
               <p className="font-body" style={{ color: "var(--ink)", margin: 0 }}>
-                Worked, broken, or could not check — each with the screenshots to prove it.
+                Worked, broken, or could not check, each with the screenshots to prove it.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 8. What You Get Section (Lilac Band #E4E0F5) */}
+      {/* 8. What You Get Section (sunken band) */}
       <section style={{ padding: "88px 0", backgroundColor: "var(--band-lilac)" }}>
         <div className="concept-marketing-container">
           <h2
@@ -464,70 +402,40 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             What you get
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div
-              style={{
-                backgroundColor: "var(--card)",
-                border: "1px solid var(--line)",
-                borderRadius: "10px",
-                padding: "20px",
-              }}
-            >
-              <div className="font-meta-label" style={{ color: "var(--ink-faint)", marginBottom: "4px" }}>
-                VERDICT
-              </div>
-              <div className="font-verdict-word" style={{ fontSize: "28px", color: "var(--ink)", marginBottom: "8px" }}>
-                Not ready yet
-              </div>
-              <p className="font-body" style={{ color: "var(--ink)", margin: "0 0 12px 0" }}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
+            <div style={{ borderTop: "1px solid var(--ink)", paddingTop: "16px" }}>
+              <h3 className="font-h3" style={{ color: "var(--ink)", margin: "0 0 6px 0" }}>
+                One verdict word
+              </h3>
+              <p className="font-body" style={{ color: "var(--ink)", margin: 0 }}>
                 One word, one reason, and what the test was based on.
               </p>
             </div>
 
-            <div
-              style={{
-                backgroundColor: "var(--card)",
-                border: "1px solid var(--line)",
-                borderRadius: "10px",
-                padding: "20px",
-              }}
-            >
-              <CoverageBar totals={data.totals} />
-              <p className="font-body" style={{ color: "var(--ink)", marginTop: "12px", margin: "12px 0 0 0" }}>
+            <div style={{ borderTop: "1px solid var(--ink)", paddingTop: "16px" }}>
+              <h3 className="font-h3" style={{ color: "var(--ink)", margin: "0 0 6px 0" }}>
+                Every attempt counted
+              </h3>
+              <p className="font-body" style={{ color: "var(--ink)", margin: 0 }}>
                 Every attempt counted, including the ones we could not check.
               </p>
             </div>
 
-            <div
-              style={{
-                backgroundColor: "var(--card)",
-                border: "1px solid var(--line)",
-                borderRadius: "10px",
-                padding: "20px",
-              }}
-            >
-              <div className="font-h3" style={{ color: "var(--ink)", marginBottom: "4px" }}>
-                Pay button does nothing
-              </div>
-              <ProofChip screenshots={7} rechecked={true} />
-              <p className="font-body" style={{ color: "var(--ink)", marginTop: "8px", margin: "8px 0 0 0" }}>
+            <div style={{ borderTop: "1px solid var(--ink)", paddingTop: "16px" }}>
+              <h3 className="font-h3" style={{ color: "var(--ink)", margin: "0 0 6px 0" }}>
+                Problems, confirmed twice
+              </h3>
+              <p className="font-body" style={{ color: "var(--ink)", margin: 0 }}>
                 A problem counts only when it fails again on a second check.
               </p>
             </div>
 
-            <div
-              style={{
-                backgroundColor: "var(--card)",
-                border: "1px solid var(--line)",
-                borderRadius: "10px",
-                padding: "20px",
-              }}
-            >
-              <blockquote className="font-quote" style={{ fontSize: "18px", color: "var(--ink)", margin: "0 0 4px 0" }}>
-                &ldquo;The pay button just sat there. I didn&apos;t know if I&apos;d been charged.&rdquo;
-              </blockquote>
-              <p className="font-body" style={{ color: "var(--ink)", margin: "4px 0 0 0" }}>
-                How it felt, in the tester&apos;s own words — never a score.
+            <div style={{ borderTop: "1px solid var(--ink)", paddingTop: "16px" }}>
+              <h3 className="font-h3" style={{ color: "var(--ink)", margin: "0 0 6px 0" }}>
+                Feelings, in their words
+              </h3>
+              <p className="font-body" style={{ color: "var(--ink)", margin: 0 }}>
+                How it felt, in the tester&apos;s own words, never a score.
               </p>
             </div>
           </div>
@@ -562,27 +470,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 10. Final CTA Section (Rose Band #F9DEE4) */}
-      <section style={{ padding: "96px 0", backgroundColor: "var(--band-rose)" }}>
+      {/* 10. Final CTA Section (sunken band) — same two-column posture as the hero */}
+      <section style={{ padding: "88px 0", backgroundColor: "var(--band-rose)" }}>
         <div className="concept-marketing-container">
-          <h2
-            className="font-h2-marketing"
-            style={{ color: "var(--ink)", margin: "0 0 24px 0" }}
-          >
-            Find out before your customers do.
-          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+            <div>
+              <h2
+                className="font-h2-marketing"
+                style={{ color: "var(--ink)", margin: "0 0 16px 0" }}
+              >
+                Find out before your customers do.
+              </h2>
+              <p className="font-body" style={{ color: "var(--ink)", margin: 0 }}>
+                A full test takes about 20 minutes.
+              </p>
+            </div>
 
-          <UrlIntakeForm
-            onValidSubmit={(_origin, url) => {
-              onStartTest?.(url);
-            }}
-          />
-
-          <div
-            className="font-body-small"
-            style={{ color: "var(--ink)", marginTop: "16px" }}
-          >
-            A full test takes about 20 minutes.
+            <UrlIntakeForm
+              onValidSubmit={(_origin, url) => {
+                onStartTest?.(url);
+              }}
+            />
           </div>
         </div>
       </section>

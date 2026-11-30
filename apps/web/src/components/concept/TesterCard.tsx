@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { StepList } from "./StepList";
+import { Avatar } from "../ui/Avatar";
 import { TakeoverPanel } from "./TakeoverPanel";
 
 export interface TesterCardData {
@@ -21,7 +22,6 @@ interface TesterCardProps {
 }
 
 export const TesterCard: React.FC<TesterCardProps> = ({ tester, className = "" }) => {
-  const initial = tester.name.charAt(0);
   const [inOwnerControl, setInOwnerControl] = useState(false);
 
   return (
@@ -39,24 +39,7 @@ export const TesterCard: React.FC<TesterCardProps> = ({ tester, className = "" }
       <div>
         {/* Header row */}
         <div className="flex items-center gap-3" style={{ marginBottom: "12px" }}>
-          <div
-            style={{
-              width: "32px",
-              height: "32px",
-              borderRadius: "50%",
-              backgroundColor: tester.colour,
-              color: "#FFFFFF",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "14px",
-              fontWeight: 600,
-              flexShrink: 0,
-            }}
-            aria-hidden="true"
-          >
-            {initial}
-          </div>
+          <Avatar kind="persona" name={tester.name} tint={tester.colour} />
           <div>
             <h3 className="font-h3" style={{ color: "var(--ink)", margin: 0 }}>
               {tester.name}
@@ -100,7 +83,7 @@ export const TesterCard: React.FC<TesterCardProps> = ({ tester, className = "" }
                   borderRadius: "50%",
                   border: "1px solid var(--ink)",
                   fontSize: "10px",
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: "var(--ink)",
                 }}
               >
@@ -162,14 +145,10 @@ export const TesterCard: React.FC<TesterCardProps> = ({ tester, className = "" }
           >
             <span
               className="font-meta-label"
-              style={{ fontSize: "10px", color: "var(--ink-faint)" }}
+              style={{ color: "var(--ink-faint)" }}
             >
               {inOwnerControl ? "YOUR VIEW" : `${tester.name.toUpperCase()}'S VIEW`}
             </span>
-            <div className="flex gap-1">
-              <span style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "var(--line)" }} />
-              <span style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "var(--line)" }} />
-            </div>
           </div>
 
           {/* Frame content */}

@@ -49,20 +49,6 @@ a:focus-visible {
   color: var(--primary);
   flex: 0 0 auto;
 }
-.spinner {
-  display: inline-block;
-  width: 15px;
-  height: 15px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 999px;
-  animation: spin 0.7s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .boot-screen {
   min-height: 100vh;
   display: grid;
@@ -104,7 +90,7 @@ a:focus-visible {
 .workspace-copy span,
 .user-copy span {
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .workspace-switcher {
   display: flex;
@@ -113,7 +99,7 @@ a:focus-visible {
   min-height: 58px;
   padding: 9px 10px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--mt-radius-lg);
   background: var(--surface);
 }
 .workspace-avatar,
@@ -122,13 +108,13 @@ a:focus-visible {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--mt-radius-lg);
   background: var(--surface-muted);
   font-size: 12px;
   font-weight: 750;
 }
 .user-avatar {
-  border-radius: 999px;
+  border-radius: var(--mt-radius-pill);
 }
 .workspace-copy,
 .user-copy {
@@ -158,9 +144,9 @@ a:focus-visible {
   gap: 10px;
   min-height: 40px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: var(--mt-radius-lg);
   color: var(--text-3);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .nav-link:hover {
@@ -175,7 +161,7 @@ a:focus-visible {
 .sidebar-section-label {
   margin: 26px 10px 0;
   color: var(--text-3);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -194,7 +180,7 @@ a:focus-visible {
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--mt-radius-lg);
   color: var(--text-3);
   background: transparent;
   cursor: pointer;
@@ -217,7 +203,7 @@ a:focus-visible {
 }
 .breadcrumb {
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
   text-transform: capitalize;
 }
 .environment-pill {
@@ -227,10 +213,10 @@ a:focus-visible {
   min-height: 30px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--mt-radius-pill);
   color: var(--text-3);
   background: var(--surface);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .environment-pill > span {
   width: 6px;
@@ -287,7 +273,7 @@ a:focus-visible {
   gap: 8px;
   min-height: 42px;
   padding: 0 15px;
-  border-radius: 10px;
+  border-radius: var(--mt-radius-lg);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -310,12 +296,6 @@ a:focus-visible {
   color: var(--danger);
   background: var(--danger-bg);
 }
-.primary-button:disabled,
-.secondary-button:disabled,
-.danger-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 .compact {
   min-height: 34px;
   padding: 0 11px;
@@ -328,7 +308,7 @@ a:focus-visible {
 }
 .text-link {
   color: var(--primary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 .metric-grid {
@@ -337,10 +317,8 @@ a:focus-visible {
   gap: 14px;
 }
 .metric-card,
-.panel,
 .product-card,
-.data-list,
-.run-progress {
+.data-list {
   border: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -348,7 +326,7 @@ a:focus-visible {
 .metric-card {
   min-height: 140px;
   padding: 20px;
-  border-radius: 16px;
+  border-radius: var(--mt-radius-xl);
 }
 .metric-card > span {
   color: var(--text-3);
@@ -402,14 +380,14 @@ a:focus-visible {
   gap: 14px;
   min-height: 104px;
   padding: 16px;
-  border-radius: 14px;
+  border-radius: var(--mt-radius-xl);
 }
 .product-icon {
   display: grid;
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: var(--mt-radius-lg);
   color: var(--info);
   background: var(--info-bg);
   border: 1px solid var(--info-border);
@@ -425,43 +403,18 @@ a:focus-visible {
   color: var(--text-3);
   font-size: 11px;
 }
-.panel {
-  padding: 22px;
-  border-radius: 16px;
-}
-.state-panel {
-  min-height: 170px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--text-3);
-}
+/* .panel geometry removed — the one card/panel recipe lives in display.css (Phase 2b). */
 .data-list {
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--mt-radius-xl);
 }
-.data-row {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 14px;
-  min-height: 70px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
-}
-.data-row:last-child {
-  border-bottom: 0;
-}
-.data-row:hover {
-  background: var(--surface-muted);
-}
+/* .data-row geometry removed — canonical recipe in display.css (Phase 2b). */
 .row-icon {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--mt-radius-lg);
   color: var(--primary);
   background: var(--info-bg);
 }
@@ -479,53 +432,23 @@ a:focus-visible {
 .row-primary span,
 .environment-label {
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
 }
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 25px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 9.5px;
-  font-weight: 800;
-  text-transform: capitalize;
-}
-.status-success {
-  color: var(--success);
-  background: var(--success-bg);
-  border: 1px solid var(--success-border);
-}
-.status-info {
-  color: var(--info);
-  background: var(--info-bg);
-  border: 1px solid var(--info-border);
-}
-.status-danger {
-  color: var(--danger);
-  background: var(--danger-bg);
-  border: 1px solid var(--danger-border);
-}
-.status-neutral {
-  color: var(--text-2);
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
-}
+/* .status-badge removed — display.css §4 (Phase 2b). */
 .form-grid {
   display: grid;
   gap: 12px;
 }
 .field-label {
   color: var(--text-2);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 750;
 }
 .text-input,
 .text-area {
   width: 100%;
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: var(--mt-radius-lg);
   color: var(--text);
   background: var(--surface);
 }
@@ -550,7 +473,6 @@ a:focus-visible {
   gap: 9px;
   margin-top: 6px;
 }
-.toggle-row,
 .confirmation-row {
   display: flex;
   align-items: center;
@@ -558,12 +480,15 @@ a:focus-visible {
   gap: 18px;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--mt-radius-lg);
   background: var(--surface-muted);
 }
 .confirmation-row {
   justify-content: flex-start;
 }
+/* .toggle-row removed (Phase 2d): the switch-shaped row on Add target
+   was a checkbox in costume — its value is saved with the form — and
+   now renders the checkbox recipe (forms.css §2). */
 .two-column-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr);
@@ -573,11 +498,12 @@ a:focus-visible {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
+  align-items: start;
 }
 .info-card {
   padding: 22px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--mt-radius-xl);
   background: var(--surface-muted);
 }
 .info-card p,
@@ -586,7 +512,7 @@ a:focus-visible {
 .panel-note {
   margin: 8px 0 0;
   color: var(--text-2);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.65;
 }
 .definition-list {
@@ -607,7 +533,7 @@ a:focus-visible {
 }
 .definition-list dd {
   margin: 0;
-  font-size: 10.8px;
+  font-size: 11px;
 }
 .monospace {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -623,7 +549,7 @@ a:focus-visible {
   gap: 14px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--mt-radius-lg);
   background: var(--surface-muted);
 }
 .authorization-status {
@@ -636,7 +562,7 @@ a:focus-visible {
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: var(--mt-radius-lg);
   color: var(--danger);
   background: var(--danger-bg);
 }
@@ -646,7 +572,7 @@ a:focus-visible {
 }
 .authorization-status p:last-child {
   color: var(--text-2);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .audit-box {
   display: grid;
@@ -673,35 +599,16 @@ a:focus-visible {
   margin-top: 20px;
   padding: 12px;
   border: 1px solid var(--warning-border);
-  border-radius: 10px;
+  border-radius: var(--mt-radius-lg);
   background: var(--warning-bg);
   font-size: 11px;
 }
 .study-composer {
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  border-radius: 16px;
+  border-radius: var(--mt-radius-xl);
   background: var(--surface);
   box-shadow: var(--shadow);
-}
-.composer-target {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 15px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-muted);
-}
-.composer-target label {
-  color: var(--text-3);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-.composer-target select {
-  flex: 1;
-  border: 0;
-  background: transparent;
 }
 .composer-body {
   padding: 22px 22px 14px;
@@ -737,7 +644,7 @@ a:focus-visible {
   align-items: center;
   gap: 8px;
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .dynamic-dot {
   width: 7px;
@@ -745,58 +652,8 @@ a:focus-visible {
   border-radius: 50%;
   background: var(--primary);
 }
-.tab-strip {
-  display: flex;
-  gap: 22px;
-  min-height: 42px;
-  margin-top: -10px;
-  margin-bottom: 24px;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--border);
-}
-.tab-link {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 42px;
-  color: var(--text-3);
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-.tab-link.active {
-  color: var(--primary);
-}
-.tab-link.active:after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--primary);
-}
-.tab-link.disabled {
-  color: var(--text-3);
-  cursor: not-allowed;
-}
-.run-progress {
-  padding: 20px;
-  border-radius: 14px;
-}
-.run-progress-track {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
-}
-.run-progress-track span {
-  height: 5px;
-  border-radius: 999px;
-  background: var(--surface-muted);
-}
-.run-progress-track span.complete {
-  background: var(--primary);
-}
+/* Tab strip copies deleted -- overlays.css owns the recipe (Phase 2c). */
+/* .run-progress* deleted — dead CSS, zero TSX uses; progress recipe is display.css §8 (Phase 2b). */
 .run-stage-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -831,42 +688,12 @@ a:focus-visible {
   margin-top: 42px;
   padding: 22px;
   border: 1px solid var(--danger-border);
-  border-radius: 14px;
+  border-radius: var(--mt-radius-xl);
   background: var(--danger-bg);
 }
 .danger-actions {
   display: flex;
   gap: 9px;
-}
-.empty-state {
-  display: grid;
-  place-items: center;
-  min-height: 240px;
-  padding: 34px;
-  border: 1px dashed var(--border);
-  border-radius: 14px;
-  text-align: center;
-  background: var(--surface);
-}
-.empty-state p {
-  max-width: 440px;
-  color: var(--text-3);
-  font-size: 11px;
-}
-.empty-action {
-  margin-top: 17px;
-}
-.error-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 16px;
-  border: 1px solid var(--danger-border);
-  border-radius: 11px;
-  color: var(--danger);
-  background: var(--danger-bg);
-  font-size: 11px;
 }
 .settings-layout {
   display: grid;
@@ -882,9 +709,9 @@ a:focus-visible {
   display: flex;
   align-items: center;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--mt-radius-md);
   color: var(--text-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
 }
 .settings-nav a.active {
@@ -917,7 +744,7 @@ a:focus-visible {
 }
 .auth-environment {
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .auth-main {
   width: min(1040px, 100%);
@@ -951,7 +778,7 @@ a:focus-visible {
 .auth-card {
   padding: 28px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--mt-radius-xl);
   box-shadow: var(--shadow-overlay);
 }
 .auth-copy {
@@ -963,7 +790,7 @@ a:focus-visible {
 }
 .auth-copy p {
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .auth-footer {
   min-height: 70px;

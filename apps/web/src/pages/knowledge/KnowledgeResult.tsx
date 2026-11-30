@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { StatusPill } from "../../components/ui/StatusBadge";
 import {
   type ApplicationKnowledgeDraft,
   type GeneratedSkillDraft,
@@ -127,7 +128,7 @@ function Grounding({ item }: { item: ApplicationKnowledgeDraft | GeneratedSkillD
                   textDecoration: "none",
                 }}
               >
-                <span aria-hidden="true" style={{ fontFamily: "monospace", color: "var(--text-3)", fontSize: "11px" }}>#{ordinal}</span>
+                <span aria-hidden="true" style={{ fontFamily: "var(--font-mono)", color: "var(--text-3)", fontSize: "11px" }}>#{ordinal}</span>
                 <span>Evidence {ordinal}</span>
               </a>
             ))
@@ -186,7 +187,7 @@ function ArtifactItems({ items }: { items: ProcedureArtifactDraft[] }) {
 }
 
 function SkillItems({ items }: { items: GeneratedSkillDraft[] }) {
-  if (!items.length) return <p className="muted">No testable Skills found in this source.</p>;
+  if (!items.length) return <p className="muted">No workflow guidance found in this source.</p>;
   return items.map((item, index) => (
     <article className="knowledge-item" key={`${item.name}-${index}`}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "4px" }}>
@@ -237,7 +238,7 @@ export function KnowledgeResult({ preview }: { preview: KnowledgePreviewResponse
           Artifacts <span>{preview.artifacts.length}</span>
         </a>
         <a href="#skills-heading">
-          Skills <span>{preview.skills.length}</span>
+          Workflow guidance <span>{preview.skills.length}</span>
         </a>
         <a href="#evidence-heading">
           Evidence <span>{preview.evidence.length}</span>
@@ -286,13 +287,13 @@ export function KnowledgeResult({ preview }: { preview: KnowledgePreviewResponse
         aria-labelledby="skills-heading"
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 id="skills-heading">Skills</h2>
+          <h2 id="skills-heading">Workflow guidance</h2>
           <span className="knowledge-meta" style={{ fontSize: "11px" }}>
-            {preview.skills.length} {preview.skills.length === 1 ? "skill" : "skills"}
+            {preview.skills.length} {preview.skills.length === 1 ? "draft" : "drafts"}
           </span>
         </div>
         {preview.skills.length ? (
-          <p className="knowledge-section-help">Capabilities testers can test, with conditions and expected outcomes.</p>
+          <p className="knowledge-section-help">Source-derived guidance with conditions and expected outcomes. Browser observation and replay verification are required before it becomes executable automation.</p>
         ) : null}
         <SkillItems items={preview.skills} />
       </section>
@@ -360,9 +361,9 @@ export function KnowledgeResult({ preview }: { preview: KnowledgePreviewResponse
         <section className="section-block" aria-labelledby="issues-heading">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <h2 id="issues-heading">Extraction issues</h2>
-            <span className="status-badge status-warning" style={{ fontSize: "11px" }}>
+            <StatusPill tone="warning" size="sm">
               {preview.extraction_issues.length} {preview.extraction_issues.length === 1 ? "issue" : "issues"}
-            </span>
+            </StatusPill>
           </div>
           <p className="knowledge-section-help">
             The model recorded these issues while processing the source. Review them to verify whether any critical content was omitted.
@@ -382,7 +383,7 @@ export function KnowledgeResult({ preview }: { preview: KnowledgePreviewResponse
                 border: "1px solid var(--warning-border)",
               }}
             >
-              <AlertTriangle size={18} style={{ color: "var(--warning)", flexShrink: 0, marginTop: "2px" }} />
+              <AlertTriangle size={20} style={{ color: "var(--warning)", flexShrink: 0, marginTop: "2px" }} />
               <div>
                 <p style={{ margin: 0 }}>
                   <strong>{locatorLabel(issue.source_locator)}:</strong> {issue.message}

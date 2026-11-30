@@ -17,91 +17,160 @@
   --color-border: var(--border);
   --color-input: var(--border-strong);
   --color-ring: var(--primary);
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 }
 
 :root {
-  --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  /* Testing-goals coverage matrix columns: tester / perspective /
+     execution / outcome / evidence. */
+  --concept-goals-columns: minmax(130px, 1fr) minmax(150px, 1.4fr) auto auto minmax(110px, auto);
+  --font-sans: "Hanken Grotesk", "IBM Plex Sans", system-ui, sans-serif;
   --font-ui: var(--font-sans);
-  --font-heading: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
-  --font-editorial: var(--font-heading); /* Compatibility: retire the serif role. */
-  --font-mono: "IBM Plex Mono", monospace;
+  --font-heading: var(--font-sans);
+  --font-editorial: "Newsreader", Georgia, serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", monospace;
   font-family: var(--font-ui);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   color-scheme: light;
 
-  /* Light Theme Palette (Default) */
-  --mt-canvas: #eae6dd;
-  --mt-surface: #fbfaf7;
-  --mt-surface-subtle: #f2eee6;
-  --mt-surface-hover: #e3efeb;
-  --mt-surface-overlay: #ffffff;
-  --mt-ink: #242320;
-  --mt-ink-secondary: #615e56;
-  --mt-ink-tertiary: #615e56;
-  --mt-border: #c9c3b7;
-  --mt-border-strong: #878174;
-  --mt-accent: #245b50;
-  --mt-accent-hover: #1c493f;
-  --mt-accent-foreground: #fbfaf7;
-  --mt-accent-subtle: #e3efeb;
-  --mt-topbar-bg: #245b50;
-  --mt-topbar-fg: #fbfaf7;
-  --mt-topbar-border: rgba(251, 250, 247, 0.15);
-  --mt-success: #276343;
-  --mt-danger: #80345d;
-  --mt-warning: #825314;
-  --mt-info: #245b50;
-  --mt-focus: #245b50;
-  --mt-inconclusive: #485a72;
-  --mt-shadow: none;
+  /* The single product theme: Soft Proof (Phase 2a) — warm-neutral surfaces, ink, petrol accent.
+     Every surface — public, auth, and workspace — resolves through these
+     tokens; the palette and compatibility aliases follow below. */
+  --mt-canvas: var(--paper);
+  --mt-surface: var(--card);
+  --mt-surface-subtle: var(--notchecked-tint);
+  --mt-surface-hover: var(--notchecked-tint);
+  --mt-surface-overlay: var(--card);
+  --mt-ink: var(--ink);
+  --mt-ink-secondary: var(--ink-2);
+  --mt-ink-tertiary: var(--ink-faint);
+  --mt-border: var(--line);
+  --mt-border-strong: var(--border-strong-c);
+  --mt-accent: var(--ink);
+  --mt-accent-hover: var(--ink-2);
+  --mt-accent-foreground: var(--card);
+  --mt-accent-subtle: var(--notchecked-tint);
+  --mt-topbar-bg: var(--card);
+  --mt-topbar-fg: var(--ink);
+  --mt-topbar-border: var(--line);
+  --mt-success: var(--works);
+  --mt-danger: var(--broken);
+  --mt-warning: var(--couldnot);
+  --mt-info: var(--info-c);
+  --mt-focus: var(--ink);
+  --mt-inconclusive: var(--couldnot);
+  --mt-shadow: var(--shadow-soft);
 
-  --mt-space-1: 4px;
-  --mt-space-2: 8px;
-  --mt-space-3: 12px;
-  --mt-space-4: 16px;
-  --mt-space-5: 20px;
+  /* Spacing scale — Carbon (Spec 4 §0.1/§6), made real in
+     Phase 2e: 2/4 micro-steps on an 8px mini-unit. Every shared
+     recipe consumes these tokens; off-scale literals fail review. */
+  --mt-space-1: 2px;
+  --mt-space-2: 4px;
+  --mt-space-3: 8px;
+  --mt-space-4: 12px;
+  --mt-space-5: 16px;
   --mt-space-6: 24px;
-  --mt-space-8: 32px;
-  --mt-radius-sm: 4px;
-  --mt-radius-md: 6px;
-  --mt-radius-lg: 10px;
+  --mt-space-7: 32px;
+  --mt-space-8: 40px;
+  --mt-space-9: 48px;
+  /* Radius scale (examination X-6): the only radii hand-written CSS may
+     use — 6 / 8 / 10 steps, 14 for large panels, 999 for pills. */
+  /* Soft Proof radius scale (Phase 2a): 8 controls / 12 cards /
+     16 modals / full for primary button, chips, sidebar active pill. */
+  --mt-radius-sm: 8px;
+  --mt-radius-md: 12px;
+  --mt-radius-lg: 12px;
+  --mt-radius-xl: 16px;
+  --mt-radius-pill: 999px;
+  /* Type scale (examination X-5): font sizes snap to
+     10 / 11 / 12 / 13 / 14 / 16 / 18 / 20 / 24 / 28 / 32 — no fractions. */
+
+  /* Motion (home-motion research §2/§4): ONE register for data-bearing
+     surfaces — IBM Carbon "productive". Monotonic easings only: no
+     overshoot, ever, because overshoot on a length-encoded bar draws a
+     false value. Durations: quick = Carbon fast-02, exit = moderate-01,
+     move = moderate-02, enter/bar = Material Standard decelerate/standard. */
+  --dur-quick: 110ms;
+  --dur-exit: 150ms;
+  --dur-move: 240ms;
+  --dur-enter: 250ms;
+  --dur-bar: 300ms;
+  --ease-change: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --ease-enter: cubic-bezier(0, 0, 0.38, 0.9);
+  --ease-exit: cubic-bezier(0.2, 0, 1, 0.9);
+
+  /* Field recipe (fields audit): ONE border source for every field.
+     Soft Proof re-point (Phase 2a): the resting tone is ink-3
+     (#79716B — 3.9:1 on white, clears the 3:1 UI minimum the retired
+     #D6D1CB-class border-strong cannot); hover deepens one step to --ink-2; the error
+     tone is the same border the form-error box already uses. --line
+     (now #E6E3DE) is a divider/card-edge hairline and must never be a
+     field border: on paper or card it reads as no border at all.
+     --border-strong itself is now the Soft Proof #D6D1CB card tone. */
+  --field-border: var(--ink-faint);
+  --field-border-hover: var(--ink-2);
+  --field-border-error: var(--danger-border);
+
+  /* Button recipe (sidebar/buttons round): ONE geometry for every
+     button — the reference's measurements (36–40px height class,
+     14–16px horizontal padding, 10px radius, medium-weight label,
+     one soft shadow) expressed in the warm theme's tokens. The recipe
+     itself lives in base-components.css (the last layer); older layers
+     must not restate button geometry. */
+  --btn-height: 38px;
+  --btn-height-sm: 32px;
+  --btn-pad-x: 16px;
+  --btn-pad-x-sm: 12px;
+  --btn-radius: var(--mt-radius-sm);
+  --btn-font-size: 14px;
+  --btn-font-size-sm: 13px;
+  --btn-font-weight: 600;
+  --btn-icon-size: 36px;
+
+  /* Sidebar (same round): the reference rail's width class. */
+  --sidebar-width: 264px;
 
   --page: var(--mt-canvas);
   --surface: var(--mt-surface);
   --surface-muted: var(--mt-surface-subtle);
   --surface-hover: var(--mt-surface-hover);
   --surface-overlay: var(--mt-surface-overlay);
-  --sidebar: var(--mt-canvas);
+  --sidebar: var(--sidebar-bg);
   --text: var(--mt-ink);
   --text-2: var(--mt-ink-secondary);
   --text-3: var(--mt-ink-tertiary);
   --border: var(--mt-border);
   --border-strong: var(--mt-border-strong);
-  --primary: var(--mt-accent);
-  --primary-hover: var(--mt-accent-hover);
-  --on-primary: var(--mt-accent-foreground);
+  /* Hallmark signed-in SI-7 (discharges public-round P1-15): the filled
+     primary was unified to flame-deep in base-components.css, but the
+     token still resolved to ink, so everything painted from var(--primary)
+     — selection, checkbox accents, progress segments, selected states,
+     focus outlines — rendered black. One primary: accent-deep (petrol).
+     --mt-accent stays ink: evidence and subtle-surface semantics differ. */
+  --primary: var(--flame-deep);
+  --primary-hover: var(--flame-deep-hover);
+  --on-primary: var(--ink-on-dark);
   --success: var(--mt-success);
-  --success-bg: #e6f0e7;
-  --success-border: #7aaa8a;
+  --success-bg: var(--works-tint);
+  --success-border: #9AD1AC;
   --danger: var(--mt-danger);
-  --danger-bg: #f3e8ee;
-  --danger-border: #b87098;
+  --danger-bg: var(--broken-tint);
+  --danger-border: #F0A8AE;
   --warning: var(--mt-warning);
-  --warning-bg: #f6edda;
-  --warning-border: #c2963a;
+  --warning-bg: var(--couldnot-tint);
+  --warning-border: #DCB26A;
   --info: var(--mt-info);
-  --info-bg: var(--mt-accent-subtle);
-  --info-border: #6a9e8e;
+  --info-bg: #EAECF0;
+  --info-border: #B2C0CC;
   --evidence: var(--mt-accent);
-  --scrim: #24232066;
+  --scrim: rgba(28,25,23,.4);
   --shadow: var(--mt-shadow);
-  --shadow-overlay: 0 16px 48px #24232026;
+  --shadow-overlay: 0 16px 48px rgba(28,25,23,.15);
 
   /* Reports share the workspace palette; these aliases keep existing components compatible. */
   --ledger-paper: var(--surface);
@@ -118,171 +187,111 @@
   --ledger-focus: var(--mt-focus);
 }
 
-/* ── Dark Mode Token System (Optimized for Deep Investigation & Focus) ── */
-:root[data-theme="dark"],
-:root.dark,
-[data-theme="dark"] {
-  color-scheme: dark;
+/* Soft Proof palette and compatibility aliases */
+:root {
+  /* Soft Proof (Phase 2a, Candidate C): warm-neutral light theme.
+     Canonical names first; the legacy concept names below them are
+     aliases re-pointed at the same values so every existing consumer
+     resolves to Soft Proof. */
+  --bg: #F5F4F2;
+  --sidebar-bg: #ECECE9;
+  --surface-raised: #FFFFFF;
+  --sunken: #EFEDEA;
+  --border-soft: #E6E3DE;
+  --border-strong-c: #D6D1CB;
+  --ink-1-c: #1C1917;
+  --ink-2-c: #57534E;
+  --ink-3-c: #79716B;
+  --accent: #0E7490;
+  --accent-deep: #155E75;
+  --accent-deep-hover: #0E7490;
+  --accent-tint: #E6F2F5;
+  --pass: #1A7F37;
+  --fail: #CF222E;
+  --warn: #B54708;
+  --warn-bg: #FFFAEB;
+  --info-c: #475467;
 
-  /* Deep Carbon & Slate Surfaces */
-  --mt-canvas: #0b0f14;
-  --mt-surface: #131922;
-  --mt-surface-subtle: #1a222e;
-  --mt-surface-hover: #222b3a;
-  --mt-surface-overlay: #17202b;
-
-  /* Crisp Readable Inks */
-  --mt-ink: #f1f5f9;
-  --mt-ink-secondary: #94a3b8;
-  --mt-ink-tertiary: #8f9fb5;
-
-  /* Structural Boundaries */
-  --mt-border: #222b38;
-  --mt-border-strong: #66768b;
-
-  /* Luminous Teal Primary Accent */
-  --mt-accent: #2dd4bf;
-  --mt-accent-hover: #14b8a6;
-  --mt-accent-foreground: #021a16;
-  --mt-accent-subtle: rgba(45, 212, 191, 0.14);
-
-  /* Topbar in Dark Theme */
-  --mt-topbar-bg: #0f141c;
-  --mt-topbar-fg: #f1f5f9;
-  --mt-topbar-border: #222b38;
-
-  /* Semantics */
-  --mt-success: #34d399;
-  --success-bg: rgba(16, 185, 129, 0.16);
-  --success-border: rgba(52, 211, 153, 0.32);
-
-  --mt-danger: #fb7185;
-  --danger-bg: rgba(244, 63, 94, 0.16);
-  --danger-border: rgba(251, 113, 133, 0.32);
-
-  --mt-warning: #fbbf24;
-  --warning-bg: rgba(245, 158, 11, 0.16);
-  --warning-border: rgba(251, 191, 36, 0.32);
-
-  --mt-info: #38bdf8;
-  --info-bg: rgba(56, 189, 248, 0.14);
-  --info-border: rgba(56, 189, 248, 0.32);
-
-  --mt-focus: #2dd4bf;
-  --mt-inconclusive: #94a3b8;
-
-  --mt-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-  --shadow-overlay: 0 20px 48px rgba(0, 0, 0, 0.75);
-  --scrim: rgba(0, 0, 0, 0.8);
-
-  --page: var(--mt-canvas);
-  --surface: var(--mt-surface);
-  --surface-muted: var(--mt-surface-subtle);
-  --surface-hover: var(--mt-surface-hover);
-  --surface-overlay: var(--mt-surface-overlay);
-  --sidebar: var(--mt-canvas);
-  --text: var(--mt-ink);
-  --text-2: var(--mt-ink-secondary);
-  --text-3: var(--mt-ink-tertiary);
-  --border: var(--mt-border);
-  --border-strong: var(--mt-border-strong);
-  --primary: var(--mt-accent);
-  --primary-hover: var(--mt-accent-hover);
-  --on-primary: var(--mt-accent-foreground);
-  --info: var(--mt-info);
-  --evidence: var(--mt-accent);
-
-  --ledger-paper: var(--surface);
-  --ledger-surface: var(--surface-muted);
-  --ledger-ink: var(--text);
-  --ledger-muted: var(--text-2);
-  --ledger-rule: var(--border);
-  --ledger-accent: var(--primary);
-  --ledger-accent-soft: var(--mt-accent-subtle);
-  --ledger-caution: var(--warning);
-  --ledger-caution-soft: var(--warning-bg);
-  --ledger-failed: var(--danger);
-  --ledger-technical: var(--info);
-  --ledger-focus: var(--mt-focus);
+  --paper: var(--bg);
+  --card: #FFFFFF;
+  --ink: var(--ink-1-c);
+  --ink-on-dark: #FFFFFF;
+  --ink-2: var(--ink-2-c);
+  --ink-faint: var(--ink-3-c);
+  --line: var(--border-soft);
+  --plum: #1C1917;
+  --footer-deep: #141210;
+  --band-lilac: var(--sunken);
+  --band-peach: var(--sunken);
+  --band-rose: var(--sunken);
+  --flame: var(--accent);
+  --flame-deep: var(--accent-deep);
+  --flame-deep-hover: var(--accent-deep-hover);
+  --flame-label-band: var(--accent-deep);
+  --works: var(--pass);
+  --works-tint: #EAF6EE;
+  --broken: var(--fail);
+  --broken-tint: #FDECEC;
+  --couldnot: var(--warn);
+  --couldnot-tint: var(--warn-bg);
+  --notchecked: var(--info-c);
+  --notchecked-tint: #F0EEE9;
+  /* Chart categorical (Okabe-Ito, applied in this order, direct labels):
+     sequential data uses the cividis/viridis ramp. Tester colours ARE
+     chart series 1-6 so a tester reads identically in every chart. */
+  --chart-1: #0072B2;
+  --chart-2: #E69F00;
+  --chart-3: #009E73;
+  --chart-4: #D55E00;
+  --chart-5: #CC79A7;
+  --chart-6: #56B4E9;
+  --chart-yellow: #F0E442;
+  --tom: var(--chart-1);
+  --maya: var(--chart-2);
+  --priya: var(--chart-3);
+  --tester-4: var(--chart-4);
+  --tester-5: var(--chart-5);
+  --tester-6: var(--chart-6);
+  --focus-ring: 2px solid #155E75;
+  --focus-ring-dark: 2px solid #FFFFFF;
+  --shadow-soft: 0 1px 2px rgba(28,25,23,.05), 0 8px 24px -12px rgba(28,25,23,.10);
+  --shadow-panel: 0 4px 8px rgba(28,25,23,.06), 0 16px 40px -12px rgba(28,25,23,.16);
+  --shadow-raised: 0 1px 2px rgba(28,25,23,.07), 0 4px 14px rgba(28,25,23,.06);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-
-    --mt-canvas: #0b0f14;
-    --mt-surface: #131922;
-    --mt-surface-subtle: #1a222e;
-    --mt-surface-hover: #222b3a;
-    --mt-surface-overlay: #17202b;
-
-    --mt-ink: #f1f5f9;
-    --mt-ink-secondary: #94a3b8;
-    --mt-ink-tertiary: #8f9fb5;
-
-    --mt-border: #222b38;
-    --mt-border-strong: #66768b;
-
-    --mt-accent: #2dd4bf;
-    --mt-accent-hover: #14b8a6;
-    --mt-accent-foreground: #021a16;
-    --mt-accent-subtle: rgba(45, 212, 191, 0.14);
-
-    --mt-topbar-bg: #0f141c;
-    --mt-topbar-fg: #f1f5f9;
-    --mt-topbar-border: #222b38;
-
-    --mt-success: #34d399;
-    --success-bg: rgba(16, 185, 129, 0.16);
-    --success-border: rgba(52, 211, 153, 0.32);
-
-    --mt-danger: #fb7185;
-    --danger-bg: rgba(244, 63, 94, 0.16);
-    --danger-border: rgba(251, 113, 133, 0.32);
-
-    --mt-warning: #fbbf24;
-    --warning-bg: rgba(245, 158, 11, 0.16);
-    --warning-border: rgba(251, 191, 36, 0.32);
-
-    --mt-info: #38bdf8;
-    --info-bg: rgba(56, 189, 248, 0.14);
-    --info-border: rgba(56, 189, 248, 0.32);
-
-    --mt-focus: #2dd4bf;
-    --mt-inconclusive: #94a3b8;
-
-    --mt-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-    --shadow-overlay: 0 20px 48px rgba(0, 0, 0, 0.75);
-    --scrim: rgba(0, 0, 0, 0.8);
-
-    --page: var(--mt-canvas);
-    --surface: var(--mt-surface);
-    --surface-muted: var(--mt-surface-subtle);
-    --surface-hover: var(--mt-surface-hover);
-    --surface-overlay: var(--mt-surface-overlay);
-    --sidebar: var(--mt-canvas);
-    --text: var(--mt-ink);
-    --text-2: var(--mt-ink-secondary);
-    --text-3: var(--mt-ink-tertiary);
-    --border: var(--mt-border);
-    --border-strong: var(--mt-border-strong);
-    --primary: var(--mt-accent);
-    --primary-hover: var(--mt-accent-hover);
-    --on-primary: var(--mt-accent-foreground);
-    --info: var(--mt-info);
-    --evidence: var(--mt-accent);
-
-    --ledger-paper: var(--surface);
-    --ledger-surface: var(--surface-muted);
-    --ledger-ink: var(--text);
-    --ledger-muted: var(--text-2);
-    --ledger-rule: var(--border);
-    --ledger-accent: var(--primary);
-    --ledger-accent-soft: var(--mt-accent-subtle);
-    --ledger-caution: var(--warning);
-    --ledger-caution-soft: var(--warning-bg);
-    --ledger-failed: var(--danger);
-    --ledger-technical: var(--info);
-    --ledger-focus: var(--mt-focus);
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #17191D;
+  --sidebar-bg: #121418;
+  --surface-raised: #22252B;
+  --card: #22252B;
+  --sunken: #1C1F24;
+  --border-soft: #383D46;
+  --border-strong-c: #626975;
+  --ink-1-c: #F1F0ED;
+  --ink-2-c: #C4C7CE;
+  --ink-3-c: #A3A9B4;
+  --accent: #67D0E8;
+  --accent-deep: #8EDFF0;
+  --accent-deep-hover: #B2EAF5;
+  --accent-tint: #153641;
+  --pass: #77D69A;
+  --fail: #FF9197;
+  --warn: #F6C174;
+  --warn-bg: #382B19;
+  --info-c: #BCC9E0;
+  --info-bg: #263244;
+  --info-border: #62728A;
+  --success-border: #437A56;
+  --danger-border: #A2515B;
+  --warning-border: #9A773F;
+  --on-primary: #17191D;
+  --plum: #121418;
+  --works-tint: #183526;
+  --broken-tint: #3C2229;
+  --notchecked-tint: #2A2E36;
+  --focus-ring: 2px solid #67D0E8;
+  --shadow-soft: 0 2px 12px rgb(0 0 0 / 20%);
+  --shadow-panel: 0 8px 30px rgb(0 0 0 / 35%);
+  --shadow-raised: 0 4px 16px rgb(0 0 0 / 25%);
 }

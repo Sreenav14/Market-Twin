@@ -1,4 +1,5 @@
 import React from "react";
+import { Avatar } from "../ui/Avatar";
 
 interface TriptychSignatureProps {
   compact?: boolean;
@@ -21,7 +22,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
     >
       {/* 3 Panels Row */}
       <div
-        className="flex flex-col lg:flex-row items-stretch lg:items-start justify-center gap-6"
+        className="flex flex-col lg:flex-row items-stretch justify-center gap-6"
         aria-hidden={compact ? undefined : true}
       >
         {/* Tom Panel */}
@@ -38,23 +39,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
           }}
         >
           <div className="flex items-center gap-3" style={{ marginBottom: compact ? "8px" : "16px" }}>
-            <div
-              style={{
-                width: compact ? "24px" : "40px",
-                height: compact ? "24px" : "40px",
-                borderRadius: "50%",
-                backgroundColor: "var(--tom)",
-                color: "#FFFFFF",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 600,
-                fontSize: compact ? "11px" : "16px",
-                flexShrink: 0,
-              }}
-            >
-              T
-            </div>
+            <Avatar kind="persona" name="Tom" size={compact ? "sm" : "lg"} tint="var(--tom)" />
             <div>
               <div className="font-h3" style={{ fontSize: compact ? "15px" : "18px", color: "var(--ink)" }}>
                 Tom
@@ -75,7 +60,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
                 marginBottom: "16px",
               }}
             >
-              <div className="font-meta-label" style={{ color: "var(--ink-faint)", marginBottom: "4px" }}>
+              <div className="font-meta-label" style={{ color: "var(--ink-2)", marginBottom: "4px" }}>
                 THREAD & CO.
               </div>
               <div className="font-body" style={{ fontWeight: 600, color: "var(--ink)", marginBottom: "8px" }}>
@@ -87,7 +72,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
                   padding: "8px 16px",
                   display: "inline-block",
                   fontSize: "13px",
-                  fontFamily: "IBM Plex Mono, monospace",
+                  fontFamily: "Hanken Grotesk, sans-serif",
                   fontWeight: 600,
                   color: "var(--ink)",
                 }}
@@ -130,23 +115,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
           }}
         >
           <div className="flex items-center gap-3" style={{ marginBottom: compact ? "8px" : "16px" }}>
-            <div
-              style={{
-                width: compact ? "24px" : "40px",
-                height: compact ? "24px" : "40px",
-                borderRadius: "50%",
-                backgroundColor: "var(--maya)",
-                color: "#FFFFFF",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 600,
-                fontSize: compact ? "11px" : "16px",
-                flexShrink: 0,
-              }}
-            >
-              M
-            </div>
+            <Avatar kind="persona" name="Maya" size={compact ? "sm" : "lg"} tint="var(--maya)" />
             <div>
               <div className="font-h3" style={{ fontSize: compact ? "15px" : "18px", color: "var(--ink)" }}>
                 Maya
@@ -167,7 +136,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
                 marginBottom: "16px",
               }}
             >
-              <div className="font-meta-label" style={{ color: "var(--ink-faint)", marginBottom: "4px" }}>
+              <div className="font-meta-label" style={{ color: "var(--ink-2)", marginBottom: "4px" }}>
                 THREAD & CO.
               </div>
               <div className="font-body" style={{ fontWeight: 600, color: "var(--ink)", marginBottom: "8px" }}>
@@ -179,7 +148,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
                   padding: "8px 16px",
                   display: "inline-block",
                   fontSize: "13px",
-                  fontFamily: "IBM Plex Mono, monospace",
+                  fontFamily: "Hanken Grotesk, sans-serif",
                   fontWeight: 600,
                   color: "var(--ink)",
                 }}
@@ -210,10 +179,9 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
 
         {/* Priya Panel (Phone width: 260px fixed on desktop) */}
         <div
-          className="triptych-panel mx-auto lg:mx-0"
+          className="triptych-panel triptych-panel-phone"
           style={{
             width: "100%",
-            maxWidth: "260px",
             backgroundColor: "var(--card)",
             border: "1px solid var(--line)",
             borderTop: "3px solid var(--priya)",
@@ -224,23 +192,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
           }}
         >
           <div className="flex items-center gap-3" style={{ marginBottom: compact ? "8px" : "16px" }}>
-            <div
-              style={{
-                width: compact ? "24px" : "40px",
-                height: compact ? "24px" : "40px",
-                borderRadius: "50%",
-                backgroundColor: "var(--priya)",
-                color: "#FFFFFF",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 600,
-                fontSize: compact ? "11px" : "16px",
-                flexShrink: 0,
-              }}
-            >
-              P
-            </div>
+            <Avatar kind="persona" name="Priya" size={compact ? "sm" : "lg"} tint="var(--priya)" />
             <div>
               <div className="font-h3" style={{ fontSize: compact ? "15px" : "18px", color: "var(--ink)" }}>
                 Priya
@@ -261,7 +213,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
                 marginBottom: "16px",
               }}
             >
-              <div className="font-meta-label" style={{ color: "var(--ink-faint)", marginBottom: "4px" }}>
+              <div className="font-meta-label" style={{ color: "var(--ink-2)", marginBottom: "4px" }}>
                 THREAD & CO.
               </div>
               <div className="font-body" style={{ fontWeight: 600, color: "var(--ink)", marginBottom: "8px" }}>
@@ -273,7 +225,7 @@ export const TriptychSignature: React.FC<TriptychSignatureProps> = ({
                   padding: "8px 16px",
                   display: "inline-block",
                   fontSize: "13px",
-                  fontFamily: "IBM Plex Mono, monospace",
+                  fontFamily: "Hanken Grotesk, sans-serif",
                   fontWeight: 600,
                   color: "var(--ink)",
                 }}
